@@ -1,5 +1,19 @@
 <section id="overview" class="page-section" aria-labelledby="overviewTitle">
     <h2 id="overviewTitle">Übersicht</h2>
+    <div class="card structure-tips-card">
+        <h3>Tipps zur Verbesserung der Netzwerkstruktur</h3>
+        <p class="structure-tips-help">Automatisch ermittelte Empfehlungen aus Mesh-Aufbau, WLAN-Signal, Latenz und Paketverlust.</p>
+        <ul id="networkStructureTips" class="network-structure-tips" aria-live="polite">
+            <li class="network-tip-info">Warte auf aktuelle Netzwerkmessungen...</li>
+        </ul>
+    </div>
+    <div class="card diagnostic-alert-card">
+        <h3>Netzwerk-Warnungen</h3>
+        <p class="diagnostic-alert-help">Warnung nach 3 aufeinanderfolgenden Agentenprüfungen mit mehr als 100 ms Latenz oder mindestens 20 % Paketverlust.</p>
+        <ul id="networkAlerts" class="network-alerts" aria-live="polite">
+            <li class="network-alert-clear">Noch keine Agentenmessungen verfügbar.</li>
+        </ul>
+    </div>
     <div class="dashboard">
         <div class="card">
             <h3>Aktive Geräte & Internet-Latenz</h3>

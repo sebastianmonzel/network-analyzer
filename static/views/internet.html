@@ -5,6 +5,8 @@
             <h3>Server – WAN</h3>
             <p><strong id="serverLatency">–</strong><span>Latenz</span></p>
             <p><strong id="serverJitter">–</strong><span>Jitter</span></p>
+            <p><strong id="serverDownloadSpeed">–</strong><span>Download</span></p>
+            <p><strong id="serverUploadSpeed">–</strong><span>Upload</span></p>
         </div>
         <div class="card internet-metric">
             <h3>Agenten – Durchschnitt</h3>
@@ -16,8 +18,26 @@
             <p><strong id="agentMeasurements">–</strong><span>Agenten mit Messwerten</span></p>
             <p><strong id="agentMeasurementsTotal">–</strong><span>Agenten insgesamt</span></p>
             <p><strong id="wanSuccessRate">–</strong><span>Server-Erfolgsquote (letzte Prüfung)</span></p>
+            <p><strong id="wanPacketLoss">–</strong><span>Server-Paketverlust (letzte Prüfung)</span></p>
             <p><strong id="wanMeasurementAge">–</strong><span>Alter des letzten Messwerts</span></p>
             <p><strong id="wanLastCheckAge">–</strong><span>Letzte Serverprüfung</span></p>
+            <p><strong id="wanSpeedMeasurementAge">–</strong><span>Alter der letzten Geschwindigkeitsmessung</span></p>
+        </div>
+    </div>
+    <div class="card">
+        <div class="diagnostic-chart-heading">
+            <div>
+                <h3>Signal- und Qualitätsverlauf</h3>
+                <p class="diagnostic-chart-help">Letzte bis zu 60 Agentenprüfungen in gemeinsamer Zeitleiste. Der Verlauf bleibt gespeichert, solange diese Dashboard-Seite geöffnet ist.</p>
+            </div>
+            <label for="diagnosticAgentSelect">Agent
+                <select id="diagnosticAgentSelect">
+                    <option value="">Warte auf Agenten...</option>
+                </select>
+            </label>
+        </div>
+        <div class="diagnostic-chart-container">
+            <canvas id="diagnosticChart" aria-label="Zeitverlauf von WLAN-Signal, Latenz und Jitter"></canvas>
         </div>
     </div>
     <div class="card">
@@ -31,6 +51,7 @@
                         <th>Repeater / Zugangspunkt</th>
                         <th>Latenz</th>
                         <th>Jitter</th>
+                        <th>Paketverlust</th>
                         <th>Messalter</th>
                         <th>Letzte Prüfung</th>
                         <th>Erfolgsquote (letzte Prüfung)</th>
@@ -38,7 +59,7 @@
                     </tr>
                 </thead>
                 <tbody id="internetAgentTable">
-                    <tr><td colspan="9" class="empty-state">Warte auf Agentenmessungen...</td></tr>
+                    <tr><td colspan="10" class="empty-state">Warte auf Agentenmessungen...</td></tr>
                 </tbody>
             </table>
         </div>

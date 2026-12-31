@@ -35,9 +35,21 @@ func StartWebServer() {
 
 	http.HandleFunc("/api/data", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
+		stats.Lock()
+		stats.Recommendations = generateNetworkRecommendations(stats)
+		stats.Unlock()
+
 		stats.RLock()
 		defer stats.RUnlock()
 		json.NewEncoder(w).Encode(stats)
+	})
+
+	http.HandleFunc("/api/recommendations", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		stats.RLock()
+		recommendations := generateNetworkRecommendations(stats)
+		stats.RUnlock()
+		json.NewEncoder(w).Encode(map[string]interface{}{"recommendations": recommendations})
 	})
 
 	http.HandleFunc("/api/caller", func(w http.ResponseWriter, r *http.Request) {

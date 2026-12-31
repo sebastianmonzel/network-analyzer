@@ -117,6 +117,164 @@ h1 {
     box-shadow: 0 4px 6px rgba(0,0,0,0.3);
 }
 
+.structure-tips-card {
+    margin-bottom: 20px;
+    border-left: 4px solid #64b5f6;
+}
+
+.structure-tips-card h3 {
+    margin-top: 0;
+}
+
+.structure-tips-help {
+    margin: -8px 0 12px;
+    color: #999;
+    font-size: 0.88em;
+}
+
+.network-structure-tips {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.network-structure-tips li {
+    display: grid;
+    gap: 4px;
+    padding: 10px 12px;
+    border-radius: 5px;
+    background: rgba(158, 158, 158, 0.1);
+}
+
+.network-tip-description,
+.network-tip-action {
+    color: #cfd8dc;
+}
+
+.network-tip-action {
+    font-size: 0.92em;
+}
+
+.network-tip-success {
+    border-left: 3px solid #66bb6a;
+    background: rgba(76, 175, 80, 0.1);
+    color: #a5d6a7;
+}
+
+.network-tip-info {
+    border-left: 3px solid #64b5f6;
+    background: rgba(33, 150, 243, 0.08);
+    color: #90caf9;
+}
+
+.network-tip-warning {
+    border-left: 3px solid #ffb74d;
+    background: rgba(255, 183, 77, 0.1);
+    color: #ffcc80;
+}
+
+.network-tip-critical {
+    border-left: 3px solid #ef5350;
+    background: rgba(239, 83, 80, 0.12);
+    color: #ef9a9a;
+}
+
+.diagnostic-alert-card {
+    margin-bottom: 20px;
+    border-left: 4px solid #607d8b;
+}
+
+.diagnostic-alert-card h3 {
+    margin-top: 0;
+}
+
+.diagnostic-alert-help {
+    margin: -8px 0 12px;
+    color: #999;
+    font-size: 0.88em;
+}
+
+.network-alerts {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.network-alerts li {
+    padding: 9px 12px;
+    border-radius: 5px;
+    background: rgba(158, 158, 158, 0.1);
+    color: #b0bec5;
+}
+
+.network-alerts .network-alert-clear {
+    background: rgba(76, 175, 80, 0.1);
+    color: #a5d6a7;
+}
+
+.network-alerts .network-alert-warning {
+    border-left: 3px solid #ffb74d;
+    background: rgba(255, 183, 77, 0.1);
+    color: #ffcc80;
+}
+
+.network-alerts .network-alert-critical {
+    border-left: 3px solid #ef5350;
+    background: rgba(239, 83, 80, 0.12);
+    color: #ef9a9a;
+}
+
+.packet-loss-normal {
+    color: #a5d6a7;
+}
+
+.packet-loss-warning {
+    color: #ffb74d;
+    font-weight: 700;
+}
+
+.diagnostic-chart-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.diagnostic-chart-heading h3 {
+    margin-top: 0;
+}
+
+.diagnostic-chart-heading label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #aaa;
+}
+
+.diagnostic-chart-heading select {
+    max-width: 280px;
+    padding: 7px 9px;
+    border: 1px solid #4a555e;
+    border-radius: 5px;
+    background: #252b30;
+    color: #e0e0e0;
+}
+
+.diagnostic-chart-help {
+    margin: -8px 0 12px;
+    color: #999;
+    font-size: 0.88em;
+}
+
+.diagnostic-chart-container {
+    position: relative;
+    height: 320px;
+}
+
 .agent-card {
     border-left: 4px solid #2196f3;
 }
@@ -274,6 +432,70 @@ h1 {
     color: #b0bec5;
 }
 
+.wifi-signal-display {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 24px;
+    color: #cfd8dc;
+    white-space: nowrap;
+}
+
+.wifi-signal-bars {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 18px;
+}
+
+.wifi-signal-bar {
+    display: block;
+    width: 4px;
+    border-radius: 2px 2px 0 0;
+    background: #536168;
+}
+
+.wifi-signal-bar:nth-child(1) {
+    height: 5px;
+}
+
+.wifi-signal-bar:nth-child(2) {
+    height: 9px;
+}
+
+.wifi-signal-bar:nth-child(3) {
+    height: 13px;
+}
+
+.wifi-signal-bar:nth-child(4) {
+    height: 17px;
+}
+
+.wifi-signal-good .wifi-signal-bar-active {
+    background: #81c784;
+}
+
+.wifi-signal-medium .wifi-signal-bar-active {
+    background: #ffd54f;
+}
+
+.wifi-signal-weak .wifi-signal-bar-active,
+.wifi-signal-poor .wifi-signal-bar-active {
+    background: #ffb74d;
+}
+
+.wifi-signal-stale .wifi-signal-bar-active {
+    background: #78909c;
+}
+
+.wifi-signal-reading {
+    font-size: 0.88em;
+}
+
+.wifi-signal-unavailable .wifi-signal-reading {
+    color: #9e9e9e;
+}
+
 .device-web-link {
     color: #4caf50;
     text-decoration: none;
@@ -355,6 +577,10 @@ h1 {
 
 .caller-mesh-card h3 {
     margin-top: 0;
+}
+
+.caller-mesh-card {
+    margin-bottom: 20px;
 }
 
 .caller-mesh-path {
@@ -780,6 +1006,23 @@ th {
     .card {
         min-width: 0;
         padding: 14px;
+    }
+
+    .diagnostic-chart-heading {
+        flex-direction: column;
+    }
+
+    .diagnostic-chart-heading label {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .diagnostic-chart-heading select {
+        max-width: 100%;
+    }
+
+    .diagnostic-chart-container {
+        height: 280px;
     }
 
     .mesh-tree {

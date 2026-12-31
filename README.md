@@ -9,9 +9,10 @@ Ein umfassendes Go-Programm zur Überwachung und Analyse von Netzwerktopologien,
 - **Echtzeit-Netzwerk-Scanning**: Kontinuierliche Überwachung aller Geräte
 - **Protokoll-Tracking**: Automatische Erkennung von Diensten auf offenen Ports
 - **Herstellererkennung**: Lokale Zuordnung von MAC-Präfixen zu Herstellern anhand der IEEE-Registrierung
+- **Netzwerkdiagnose**: Paketverlust je Prüfzeitraum, Warnungen bei anhaltender hoher Latenz oder Paketverlust sowie ein gemeinsamer Agentenverlauf für WLAN-Signal, Latenz und Jitter
 - **Status-Monitoring**: Online/Offline-Status mit Fehlertoleranz
 - **IP-Wechsel-Erkennung**: Verfolgung von Geräten, die die IP wechseln
-- **WAN-Qualitätsmessung**: Monitoring von Latenz und Jitter zum Internet
+- **WAN-Qualitätsmessung**: Monitoring von Latenz, Jitter, Download- und Upload-Geschwindigkeit zum Internet
 - **Web-Dashboard**: Interaktives HTML5-Dashboard mit Live-Updates
 - **Persistenz**: Automatisches Speichern von Netzwerkstatistiken
 - **Mesh-Topologie**: SOAP-basierte Erkennung von FRITZ!Box und Repeatern
@@ -170,6 +171,18 @@ var commonPorts = []string{
     // Weitere Ports hinzufügen...
 }
 ```
+
+### WAN-Geschwindigkeitsmessung
+
+Der Server misst zusätzlich die Internetgeschwindigkeit über Cloudflare. Die Messung läuft alle 15 Minuten und besteht aus zwei Teilen:
+
+- **Download-Test:** Lädt eine Datei von 10 MB über `https://speed.cloudflare.com/__down?bytes=10000000` herunter.
+- **Upload-Test:** Sendet 5 MB Testdaten über `https://speed.cloudflare.com/__up` hoch.
+- Aus der übertragenen Datenmenge und der Dauer wird jeweils die Geschwindigkeit in Mbit/s berechnet.
+- Jeder Teil hat ein eigenes Timeout von 20 Sekunden. Bei langsamer oder unterbrochener Verbindung kann der gesamte Geschwindigkeits-Test daher maximal etwa 40 Sekunden dauern.
+- Bei einem fehlgeschlagenen Teil werden vorhandene Messergebnisse des anderen Teils beziehungsweise der letzten erfolgreichen Messung erhalten.
+
+Die Messung verwendet externe HTTP-Verbindungen zu Cloudflare und verursacht pro vollständigem Zyklus ungefähr 15 MB Netzwerkverkehr.
 
 ### WAN-Target ändern
 

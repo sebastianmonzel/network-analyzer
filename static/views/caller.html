@@ -4,6 +4,11 @@
         <p class="caller-address">Ermittelte IP-Adresse: <strong id="callerIP">Wird ermittelt...</strong></p>
         <p id="callerMessage" class="caller-message empty-state" aria-live="polite">Lade Knotendaten...</p>
     </div>
+    <div class="card caller-mesh-card">
+        <h3>Mein Platz in der Mesh-Hierarchie</h3>
+        <p id="callerMeshMessage" class="empty-state">Lade Mesh-Pfad...</p>
+        <ol id="callerMeshPath" class="caller-mesh-path" aria-label="Mesh-Pfad vom Router zum Aufrufer"></ol>
+    </div>
     <div class="dashboard caller-data">
         <div id="callerDeviceCard" class="card" hidden>
             <h3>Erkannte Gerätedaten</h3>
@@ -13,10 +18,5 @@
             <h3>Agenten- und Verbindungsdaten</h3>
             <dl id="callerAgentDetails" class="caller-details"></dl>
         </div>
-    </div>
-    <div class="card caller-mesh-card">
-        <h3>Mein Platz in der Mesh-Hierarchie</h3>
-        <p id="callerMeshMessage" class="empty-state">Lade Mesh-Pfad...</p>
-        <ol id="callerMeshPath" class="caller-mesh-path" aria-label="Mesh-Pfad vom Router zum Aufrufer"></ol>
     </div>
 </section>

@@ -70,12 +70,13 @@ func fetchHostsFromDevice(deviceIP string) ([]*NetworkNode, error) {
 			continue
 		}
 
+		manufacturer := manufacturerForMAC(res.MACAddress)
 		hosts = append(hosts, &NetworkNode{
 			Name:         res.HostName,
 			IP:           res.IPAddress,
 			MAC:          res.MACAddress,
-			Manufacturer: manufacturerForMAC(res.MACAddress),
-			DeviceType:   "client",
+			Manufacturer: manufacturer,
+			DeviceType:   inferDeviceType(res.HostName, manufacturer),
 			Active:       res.Active,
 		})
 	}

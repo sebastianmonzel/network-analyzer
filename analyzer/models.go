@@ -7,6 +7,7 @@ type DeviceState struct {
 	MAC          string  `json:"mac"`
 	Manufacturer string  `json:"manufacturer,omitempty"`
 	Hostname     string  `json:"hostname"`
+	DeviceType   string  `json:"device_type"`
 	Port         string  `json:"port"`
 	Latency      float64 `json:"latency_ms"`
 	Jitter       float64 `json:"jitter_ms"`
@@ -21,11 +22,14 @@ type HistoryPoint struct {
 	AvgLatency        float64 `json:"avg_latency"`
 	WanLatency        float64 `json:"wan_latency_ms"`
 	WanJitter         float64 `json:"wan_jitter_ms"`
+	WanDownloadMbps   float64 `json:"wan_download_mbps"`
+	WanUploadMbps     float64 `json:"wan_upload_mbps"`
 	WanProbeSuccesses int     `json:"wan_probe_successes"`
 }
 
 type AgentState struct {
 	Hostname          string  `json:"hostname"`
+	DeviceType        string  `json:"device_type"`
 	IP                string  `json:"ip"`
 	Latency           float64 `json:"latency_ms"`
 	Jitter            float64 `json:"jitter_ms"`
@@ -68,19 +72,32 @@ type Body struct {
 	} `xml:"GetGenericHostEntryResponse"`
 }
 
+type NetworkRecommendation struct {
+	ID          string `json:"id"`
+	Severity    string `json:"severity"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	Action      string `json:"action"`
+}
+
 type NetworkStats struct {
 	sync.RWMutex
-	Devices              []DeviceState         `json:"devices"`
-	History              []HistoryPoint        `json:"history"`
-	Agents               map[string]AgentState `json:"agents"`
-	MeshTree             *NetworkNode          `json:"mesh_tree,omitempty"`
-	CurrentWanLatency    float64               `json:"current_wan_latency"`
-	CurrentWanJitter     float64               `json:"current_wan_jitter"`
-	WanLastCheckedAt     string                `json:"wan_last_checked_at,omitempty"`
-	WanLastMeasurementAt string                `json:"wan_last_measurement_at,omitempty"`
-	WanProbeAttempts     int                   `json:"wan_probe_attempts"`
-	WanProbeSuccesses    int                   `json:"wan_probe_successes"`
-	LastMeshUpdate       string                `json:"last_mesh_update"`
+	Devices                   []DeviceState           `json:"devices"`
+	History                   []HistoryPoint          `json:"history"`
+	Agents                    map[string]AgentState   `json:"agents"`
+	Recommendations           []NetworkRecommendation `json:"recommendations"`
+	MeshTree                  *NetworkNode            `json:"mesh_tree,omitempty"`
+	CurrentWanLatency         float64                 `json:"current_wan_latency"`
+	CurrentWanJitter          float64                 `json:"current_wan_jitter"`
+	WanDownloadMbps           float64                 `json:"wan_download_mbps"`
+	WanUploadMbps             float64                 `json:"wan_upload_mbps"`
+	WanSpeedLastCheckedAt     string                  `json:"wan_speed_last_checked_at,omitempty"`
+	WanSpeedLastMeasurementAt string                  `json:"wan_speed_last_measurement_at,omitempty"`
+	WanLastCheckedAt          string                  `json:"wan_last_checked_at,omitempty"`
+	WanLastMeasurementAt      string                  `json:"wan_last_measurement_at,omitempty"`
+	WanProbeAttempts          int                     `json:"wan_probe_attempts"`
+	WanProbeSuccesses         int                     `json:"wan_probe_successes"`
+	LastMeshUpdate            string                  `json:"last_mesh_update"`
 }
 
 var stats = &NetworkStats{

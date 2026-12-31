@@ -1,9 +1,11 @@
 package analyzer
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log"
 	"net"
 	"net/http"
@@ -131,6 +133,84 @@ func measureWanQuality() {
 
 	checkedAt := time.Now().UTC()
 	recordWANMeasurement(latencies, attempts, checkedAt)
+	measureWanSpeedIfDue(checkedAt)
+}
+
+const wanSpeedMeasurementInterval = 15 * time.Minute
+
+func measureWanSpeedIfDue(checkedAt time.Time) {
+	stats.RLock()
+	lastChecked := stats.WanSpeedLastCheckedAt
+	stats.RUnlock()
+
+	if lastChecked != "" {
+		if parsed, err := time.Parse(time.RFC3339, lastChecked); err == nil {
+			if checkedAt.Sub(parsed) < wanSpeedMeasurementInterval {
+				return
+			}
+		}
+	}
+
+	downloadMbps, downloadOK := measureDownloadSpeed()
+	uploadMbps, uploadOK := measureUploadSpeed()
+	recordWANSpeedMeasurement(downloadMbps, downloadOK, uploadMbps, uploadOK, checkedAt)
+}
+
+func measureDownloadSpeed() (float64, bool) {
+	client := &http.Client{Timeout: 20 * time.Second}
+	started := time.Now()
+	resp, err := client.Get("https://speed.cloudflare.com/__down?bytes=10000000")
+	if err != nil {
+		return 0, false
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return 0, false
+	}
+	bytesDownloaded, err := io.Copy(io.Discard, resp.Body)
+	if err != nil || bytesDownloaded == 0 {
+		return 0, false
+	}
+	elapsed := time.Since(started).Seconds()
+	if elapsed <= 0 {
+		return 0, false
+	}
+	return float64(bytesDownloaded*8) / elapsed / 1_000_000, true
+}
+
+func measureUploadSpeed() (float64, bool) {
+	payload := bytes.Repeat([]byte{0}, 5_000_000)
+	client := &http.Client{Timeout: 20 * time.Second}
+	started := time.Now()
+	resp, err := client.Post("https://speed.cloudflare.com/__up", "application/octet-stream", bytes.NewReader(payload))
+	if err != nil {
+		return 0, false
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return 0, false
+	}
+	_, _ = io.Copy(io.Discard, resp.Body)
+	elapsed := time.Since(started).Seconds()
+	if elapsed <= 0 {
+		return 0, false
+	}
+	return float64(len(payload)*8) / elapsed / 1_000_000, true
+}
+
+func recordWANSpeedMeasurement(downloadMbps float64, downloadOK bool, uploadMbps float64, uploadOK bool, checkedAt time.Time) {
+	stats.Lock()
+	defer stats.Unlock()
+	stats.WanSpeedLastCheckedAt = checkedAt.Format(time.RFC3339)
+	if downloadOK {
+		stats.WanDownloadMbps = downloadMbps
+	}
+	if uploadOK {
+		stats.WanUploadMbps = uploadMbps
+	}
+	if downloadOK || uploadOK {
+		stats.WanSpeedLastMeasurementAt = checkedAt.Format(time.RFC3339)
+	}
 }
 
 func recordWANMeasurement(latencies []time.Duration, attempts int, checkedAt time.Time) {
@@ -226,6 +306,7 @@ func fetchAgentData(ip string) {
 		if err := json.NewDecoder(resp.Body).Decode(&agentData); err == nil {
 			agentData.LastUpdated = time.Now().Format("15:04:05")
 			agentData.RepeaterName = getRepeaterName(agentData.AccessPoint)
+			agentData.DeviceType = inferDeviceType(agentData.Hostname, "")
 
 			stats.Lock()
 			stats.Agents[ip] = agentData

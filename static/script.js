@@ -17,9 +17,9 @@ function meshNodeKey(node, path) {
 }
 
 function getMeshNodeKind(node) {
-    const type = (node.device_type || '').toLowerCase();
-    const name = (node.name || '').toLowerCase();
-    if (type === 'router' || name.includes('router') || name.includes('fritz!box')) return 'router';
+    const type = (node.device_type || '').toLower().trim();
+    const name = (node.name || '').toLower();
+    if (type === 'router' || type === 'fritzbox' || name.includes('router') || name.includes('fritz!box')) return 'router';
     if (type === 'powerline' || name.includes('powerline') || name.includes('power-line')) return 'powerline';
     if (type === 'repeater' || name.includes('repeater')) return 'repeater';
     return 'device';
@@ -386,7 +386,7 @@ function appendAgentMeshPath(tableBody, agent, meshTree) {
     const row = tableBody.insertRow();
     row.className = 'agent-mesh-path-row';
     const cell = row.insertCell();
-    cell.colSpan = 11;
+    cell.colSpan = 12;
 
     const label = document.createElement('strong');
     label.textContent = 'Mesh-Pfad: ';
@@ -481,6 +481,184 @@ function formatProbeSuccesses(successes, attempts) {
     return `${successful}/${total} (${Math.round(successful / total * 100)} %)`;
 }
 
+function getPacketLossPercent(successes, attempts) {
+    const successful = Number(successes);
+    const total = Number(attempts);
+    if (!Number.isFinite(successful) || !Number.isFinite(total) || total <= 0) {
+        return null;
+    }
+    return Math.min(100, Math.max(0, (total - successful) / total * 100));
+}
+
+function formatPacketLoss(successes, attempts) {
+    const loss = getPacketLossPercent(successes, attempts);
+    return loss === null ? 'Keine Versuche' : `${loss.toFixed(0)} %`;
+}
+
+const agentDiagnosticHistory = new Map();
+const agentDiagnosticAlerts = new Map();
+const maxDiagnosticSamples = 60;
+const diagnosticHighLatencyMs = 100;
+const diagnosticPacketLossPercent = 20;
+const diagnosticAlertAfterChecks = 3;
+
+function recordAgentDiagnosticSamples(agents) {
+    Object.values(agents).forEach(agent => {
+        if (!agent.ip || !agent.last_checked_at) return;
+        const samples = agentDiagnosticHistory.get(agent.ip) || {
+            hostname: agent.hostname || agent.ip,
+            lastCheckedAt: '',
+            values: []
+        };
+        if (samples.lastCheckedAt === agent.last_checked_at) return;
+
+        samples.hostname = agent.hostname || agent.ip;
+        samples.lastCheckedAt = agent.last_checked_at;
+        const successful = Number(agent.probe_successes) > 0;
+        const latency = Number(agent.latency_ms);
+        const jitter = Number(agent.jitter_ms);
+        const rssi = Number(agent.wifi_rssi_dbm);
+        samples.values.push({
+            time: Date.parse(agent.last_checked_at),
+            label: new Date(agent.last_checked_at).toLocaleTimeString(),
+            latency: successful && Number.isFinite(latency) ? latency : null,
+            jitter: successful && Number.isFinite(jitter) ? jitter : null,
+            rssi: Number.isFinite(rssi) && rssi < 0 ? rssi : null
+        });
+        if (samples.values.length > maxDiagnosticSamples) samples.values.shift();
+        agentDiagnosticHistory.set(agent.ip, samples);
+    });
+}
+
+function updateNetworkStructureTips(recommendations) {
+    const list = document.getElementById('networkStructureTips');
+    if (!list) return;
+
+    list.replaceChildren();
+    if (!Array.isArray(recommendations) || recommendations.length === 0) {
+        const item = document.createElement('li');
+        item.className = 'network-tip-info';
+        item.textContent = 'Noch keine Empfehlungen verfügbar.';
+        list.appendChild(item);
+        return;
+    }
+
+    recommendations.forEach(recommendation => {
+        const item = document.createElement('li');
+        const severity = ['success', 'info', 'warning', 'critical'].includes(recommendation.severity)
+            ? recommendation.severity : 'info';
+        item.className = `network-tip-${severity}`;
+
+        const title = document.createElement('strong');
+        title.textContent = recommendation.title;
+        item.appendChild(title);
+
+        const description = document.createElement('span');
+        description.className = 'network-tip-description';
+        description.textContent = recommendation.description;
+        item.appendChild(description);
+
+        if (recommendation.action) {
+            const action = document.createElement('span');
+            action.className = 'network-tip-action';
+            action.textContent = `Empfohlene Maßnahme: ${recommendation.action}`;
+            item.appendChild(action);
+        }
+        list.appendChild(item);
+    });
+}
+
+function updateNetworkAlerts(agents) {
+    const alerts = [];
+    Object.values(agents).forEach(agent => {
+        if (!agent.ip || !agent.last_checked_at) return;
+        const previous = agentDiagnosticAlerts.get(agent.ip) || {
+            lastCheckedAt: '',
+            highLatencyStreak: 0,
+            packetLossStreak: 0
+        };
+        if (previous.lastCheckedAt !== agent.last_checked_at) {
+            const previousTime = Date.parse(previous.lastCheckedAt);
+            const checkedAt = Date.parse(agent.last_checked_at);
+            if (Number.isFinite(previousTime) && Number.isFinite(checkedAt) && checkedAt - previousTime > measurementFreshnessLimitMs) {
+                previous.highLatencyStreak = 0;
+                previous.packetLossStreak = 0;
+            }
+            const loss = getPacketLossPercent(agent.probe_successes, agent.probe_attempts);
+            const hasLatency = Number(agent.probe_successes) > 0 && Number.isFinite(Number(agent.latency_ms));
+            previous.highLatencyStreak = hasLatency && Number(agent.latency_ms) > diagnosticHighLatencyMs
+                ? previous.highLatencyStreak + 1 : 0;
+            previous.packetLossStreak = loss !== null && loss >= diagnosticPacketLossPercent
+                ? previous.packetLossStreak + 1 : 0;
+            previous.lastCheckedAt = agent.last_checked_at;
+            agentDiagnosticAlerts.set(agent.ip, previous);
+        }
+
+        if (!getMeasurementFreshness(agent.last_checked_at).fresh) return;
+        const identity = agent.hostname || agent.ip;
+        if (previous.highLatencyStreak >= diagnosticAlertAfterChecks) {
+            alerts.push({
+                level: 'warning',
+                text: `${identity}: Latenz über ${diagnosticHighLatencyMs} ms in ${previous.highLatencyStreak} aufeinanderfolgenden Prüfungen.`
+            });
+        }
+        if (previous.packetLossStreak >= diagnosticAlertAfterChecks) {
+            const loss = getPacketLossPercent(agent.probe_successes, agent.probe_attempts);
+            alerts.push({
+                level: loss === 100 ? 'critical' : 'warning',
+                text: `${identity}: ${formatPacketLoss(agent.probe_successes, agent.probe_attempts)} Paketverlust in ${previous.packetLossStreak} aufeinanderfolgenden Prüfungen.`
+            });
+        }
+    });
+
+    const list = document.getElementById('networkAlerts');
+    list.replaceChildren();
+    if (alerts.length === 0) {
+        const item = document.createElement('li');
+        item.className = 'network-alert-clear';
+        item.textContent = Object.keys(agents).length
+            ? 'Keine anhaltenden Auffälligkeiten bei den Agentenmessungen.'
+            : 'Noch keine Agentenmessungen verfügbar.';
+        list.appendChild(item);
+        return;
+    }
+    alerts.forEach(alert => {
+        const item = document.createElement('li');
+        item.className = `network-alert-${alert.level}`;
+        item.textContent = alert.text;
+        list.appendChild(item);
+    });
+}
+
+function updateDiagnosticChart() {
+    const select = document.getElementById('diagnosticAgentSelect');
+    const selectedIP = select.value;
+    const agents = [...agentDiagnosticHistory.entries()]
+        .sort(([, left], [, right]) => left.hostname.localeCompare(right.hostname));
+    select.replaceChildren();
+    agents.forEach(([ip, samples]) => {
+        const option = document.createElement('option');
+        option.value = ip;
+        option.textContent = `${samples.hostname} (${ip})`;
+        select.appendChild(option);
+    });
+    if (agents.length === 0) {
+        const option = document.createElement('option');
+        option.value = '';
+        option.textContent = 'Warte auf Agenten...';
+        select.appendChild(option);
+    } else {
+        select.value = agents.some(([ip]) => ip === selectedIP) ? selectedIP : agents[0][0];
+    }
+
+    const samples = agentDiagnosticHistory.get(select.value)?.values || [];
+    diagnosticChart.data.labels = samples.map(sample => sample.label);
+    diagnosticChart.data.datasets[0].data = samples.map(sample => sample.latency);
+    diagnosticChart.data.datasets[1].data = samples.map(sample => sample.jitter);
+    diagnosticChart.data.datasets[2].data = samples.map(sample => sample.rssi);
+    diagnosticChart.update('none');
+}
+
 function getMetricQuality(metric, value, available = true) {
     const number = typeof value === 'number' ? value : Number.parseFloat(value);
     if (!available || !Number.isFinite(number)) {
@@ -533,6 +711,45 @@ function createQualityDisplay(value, metric, available = true) {
     indicator.title = getMetricGuidance(metric);
     display.appendChild(indicator);
     return display;
+}
+
+function createWifiSignalDisplay(value, available = true, fallback = 'Keine WLAN-Messung') {
+    const signal = document.createElement('span');
+    signal.className = 'wifi-signal-display';
+
+    const reading = document.createElement('span');
+    reading.className = 'wifi-signal-reading';
+    const rssi = Number.parseFloat(value);
+    const hasSignal = Number.isFinite(rssi) && rssi < 0;
+    if (!hasSignal) {
+        signal.classList.add('wifi-signal-unavailable');
+        reading.textContent = fallback;
+        signal.append(reading);
+        signal.setAttribute('aria-label', fallback);
+        return signal;
+    }
+
+    const quality = getMetricQuality('wifi', rssi);
+    const stale = !available;
+    signal.classList.add(`wifi-signal-${quality.level}`);
+    if (stale) signal.classList.add('wifi-signal-stale');
+
+    const bars = document.createElement('span');
+    bars.className = 'wifi-signal-bars';
+    bars.setAttribute('aria-hidden', 'true');
+    const activeBars = rssi >= -60 ? 4 : rssi >= -70 ? 3 : rssi >= -80 ? 2 : 1;
+    for (let index = 1; index <= 4; index++) {
+        const bar = document.createElement('span');
+        bar.className = 'wifi-signal-bar';
+        if (index <= activeBars) bar.classList.add('wifi-signal-bar-active');
+        bars.appendChild(bar);
+    }
+
+    reading.textContent = `${rssi} dBm${stale ? ' · Veraltet' : ''}`;
+    signal.append(bars, reading);
+    signal.setAttribute('aria-label', `WLAN-Signal ${rssi} dBm, ${stale ? 'veraltet' : quality.label}`);
+    signal.title = getMetricGuidance('wifi');
+    return signal;
 }
 
 function setQualityDisplay(element, value, metric, available = true) {
@@ -778,9 +995,18 @@ function updateInternetView(data, agents) {
         'jitter',
         serverJitterDisplay.available
     );
+    const speedMeasurementAvailable = Boolean(data.wan_speed_last_measurement_at);
+    document.getElementById('serverDownloadSpeed').textContent = speedMeasurementAvailable && Number(data.wan_download_mbps) > 0
+        ? `${Number(data.wan_download_mbps).toFixed(1)} Mbit/s`
+        : 'Keine Messung';
+    document.getElementById('serverUploadSpeed').textContent = speedMeasurementAvailable && Number(data.wan_upload_mbps) > 0
+        ? `${Number(data.wan_upload_mbps).toFixed(1)} Mbit/s`
+        : 'Keine Messung';
     document.getElementById('wanSuccessRate').textContent = formatProbeSuccesses(data.wan_probe_successes, data.wan_probe_attempts);
+    document.getElementById('wanPacketLoss').textContent = formatPacketLoss(data.wan_probe_successes, data.wan_probe_attempts);
     document.getElementById('wanMeasurementAge').textContent = formatMeasurementAge(data.wan_last_measurement_at);
     document.getElementById('wanLastCheckAge').textContent = formatMeasurementAge(data.wan_last_checked_at);
+    document.getElementById('wanSpeedMeasurementAge').textContent = formatMeasurementAge(data.wan_speed_last_measurement_at);
 
     const agentEntries = Object.values(agents);
     const measuredAgents = agentEntries.filter(agent =>
@@ -810,7 +1036,7 @@ function updateInternetView(data, agents) {
     if (agentEntries.length === 0) {
         const row = table.insertRow();
         const cell = row.insertCell();
-        cell.colSpan = 9;
+        cell.colSpan = 10;
         cell.className = 'empty-state';
         cell.textContent = 'Noch keine Agenten verbunden.';
         return;
@@ -829,6 +1055,11 @@ function updateInternetView(data, agents) {
             row.insertCell().appendChild(createQualityDisplay(latencyMeasurement.text, 'latency', latencyMeasurement.available));
             const jitterMeasurement = formatMeasurementValue(agent.jitter_ms, 'jitter', agent.last_measurement_at, agent.probe_successes);
             row.insertCell().appendChild(createQualityDisplay(jitterMeasurement.text, 'jitter', jitterMeasurement.available));
+            const packetLoss = getPacketLossPercent(agent.probe_successes, agent.probe_attempts);
+            const packetLossCell = row.insertCell();
+            packetLossCell.className = packetLoss !== null && packetLoss >= diagnosticPacketLossPercent
+                ? 'packet-loss-warning' : 'packet-loss-normal';
+            packetLossCell.textContent = formatPacketLoss(agent.probe_successes, agent.probe_attempts);
             row.insertCell().textContent = formatMeasurementAge(agent.last_measurement_at);
             row.insertCell().textContent = formatMeasurementAge(agent.last_checked_at);
             row.insertCell().textContent = formatProbeSuccesses(agent.probe_successes, agent.probe_attempts);
@@ -845,7 +1076,9 @@ function renderCallerDetails(element, fields) {
         term.textContent = label;
         const description = document.createElement('dd');
         if (metric) {
-            description.appendChild(createQualityDisplay(value, metric, available));
+            description.appendChild(metric === 'wifi'
+                ? createWifiSignalDisplay(value, available)
+                : createQualityDisplay(value, metric, available));
         } else {
             description.textContent = value || '–';
         }
@@ -901,7 +1134,7 @@ async function updateCallerView() {
                 ['Zugangspunkt', agent.access_point],
                 ['Internet-Latenz', latencyMeasurement.text, 'latency', latencyMeasurement.available],
                 ['Jitter', jitterMeasurement.text, 'jitter', jitterMeasurement.available],
-                ['WLAN-Signal', Number(agent.wifi_rssi_dbm) < 0 ? `${agent.wifi_rssi_dbm} dBm` : 'Keine WLAN-Messung', 'wifi', Number(agent.wifi_rssi_dbm) < 0 && getMeasurementFreshness(agent.last_checked_at).fresh],
+                ['WLAN-Signal', agent.wifi_rssi_dbm, 'wifi', Number(agent.wifi_rssi_dbm) < 0 && getMeasurementFreshness(agent.last_checked_at).fresh],
                 ['Messalter', formatMeasurementAge(agent.last_measurement_at)],
                 ['Letzte Prüfung', formatMeasurementAge(agent.last_checked_at)],
                 ['Erfolgsquote', formatProbeSuccesses(agent.probe_successes, agent.probe_attempts)],
@@ -976,6 +1209,8 @@ function showSection(sectionId) {
     if (sectionId === 'overview') {
         deviceChart.resize();
         latencyChart.resize();
+    } else if (sectionId === 'internet') {
+        diagnosticChart.resize();
     }
 }
 
@@ -1038,9 +1273,89 @@ const latencyChart = new Chart(ctxLatency, {
     options: { responsive: true, animation: { duration: 0 }, scales: { y: { beginAtZero: true } } }
 });
 
+const diagnosticChart = new Chart(document.getElementById('diagnosticChart').getContext('2d'), {
+    type: 'line',
+    data: {
+        labels: [],
+        datasets: [
+            {
+                label: 'Latenz (ms)',
+                data: [],
+                borderColor: '#42a5f5',
+                backgroundColor: 'rgba(66, 165, 245, 0.1)',
+                yAxisID: 'latency',
+                spanGaps: false,
+                tension: 0.25
+            },
+            {
+                label: 'Jitter (ms)',
+                data: [],
+                borderColor: '#ffb74d',
+                backgroundColor: 'rgba(255, 183, 77, 0.1)',
+                yAxisID: 'jitter',
+                spanGaps: false,
+                tension: 0.25
+            },
+            {
+                label: 'WLAN-Signal (dBm)',
+                data: [],
+                borderColor: '#81c784',
+                backgroundColor: 'rgba(129, 199, 132, 0.1)',
+                yAxisID: 'wifi',
+                spanGaps: false,
+                tension: 0.25
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 0 },
+        interaction: { intersect: false, mode: 'index' },
+        scales: {
+            latency: {
+                type: 'linear',
+                position: 'left',
+                beginAtZero: true,
+                title: { display: true, text: 'Latenz (ms)' }
+            },
+            jitter: {
+                type: 'linear',
+                position: 'right',
+                beginAtZero: true,
+                grid: { drawOnChartArea: false },
+                title: { display: true, text: 'Jitter (ms)' }
+            },
+            wifi: {
+                type: 'linear',
+                position: 'right',
+                min: -100,
+                max: -30,
+                grid: { drawOnChartArea: false },
+                title: { display: true, text: 'WLAN (dBm)' }
+            }
+        }
+    }
+});
+
+document.getElementById('diagnosticAgentSelect').addEventListener('change', updateDiagnosticChart);
+
 showSection(window.location.hash.slice(1) || 'overview');
 if (window.location.hash === '#caller') {
     updateCallerView();
+}
+
+function formatDeviceType(deviceType) {
+    const types = {
+        fritzbox: 'FRITZ!Box',
+        router: 'Router',
+        repeater: 'Repeater',
+        sauger: 'Sauger',
+        smarthome_hub: 'Smart Home Hub',
+        powerline: 'Powerline',
+        client: 'Unbekanntes Gerät'
+    };
+    return types[(deviceType || '').toLowerCase()] || 'Unbekanntes Gerät';
 }
 
 async function updateDashboard() {
@@ -1055,6 +1370,10 @@ async function updateDashboard() {
         const agents = data.agents && typeof data.agents === 'object' ? data.agents : {};
         document.getElementById('deviceCount').textContent = devices.length;
         document.getElementById('agentCount').textContent = Object.keys(agents).length;
+        recordAgentDiagnosticSamples(agents);
+        updateNetworkStructureTips(data.recommendations);
+        updateNetworkAlerts(agents);
+        updateDiagnosticChart();
         updateInternetView(data, agents);
 
         const labels = data.history.map(h => h.time);
@@ -1101,20 +1420,23 @@ async function updateDashboard() {
                 ));
                 const wifiFreshness = getMeasurementFreshness(a.last_checked_at);
                 const wifiAvailable = Number(a.wifi_rssi_dbm) < 0 && wifiFreshness.fresh;
-                row.insertCell().appendChild(createQualityDisplay(
-                    Number(a.wifi_rssi_dbm) < 0
-                        ? `${a.wifi_rssi_dbm} dBm${wifiAvailable ? '' : ' (veraltet)'}`
-                        : '🔌 LAN',
-                    'wifi',
-                    wifiAvailable
+                row.insertCell().appendChild(createWifiSignalDisplay(
+                    a.wifi_rssi_dbm,
+                    wifiAvailable,
+                    '🔌 LAN'
                 ));
+                const packetLoss = getPacketLossPercent(a.probe_successes, a.probe_attempts);
+                const packetLossCell = row.insertCell();
+                packetLossCell.className = packetLoss !== null && packetLoss >= diagnosticPacketLossPercent
+                    ? 'packet-loss-warning' : 'packet-loss-normal';
+                packetLossCell.textContent = formatPacketLoss(a.probe_successes, a.probe_attempts);
                 row.insertCell().textContent = formatMeasurementAge(a.last_measurement_at);
                 row.insertCell().textContent = formatMeasurementAge(a.last_checked_at);
                 row.insertCell().textContent = formatProbeSuccesses(a.probe_successes, a.probe_attempts);
                 appendAgentMeshPath(agentBody, a, data.mesh_tree);
             });
         } else {
-            agentBody.innerHTML = '<tr><td colspan="11" style="color: #888; font-style: italic;">Warte auf Agenten (Port 8081)...</td></tr>';
+            agentBody.innerHTML = '<tr><td colspan="12" style="color: #888; font-style: italic;">Warte auf Agenten (Port 8081)...</td></tr>';
         }
 
         const tbody = document.getElementById('deviceTable');
@@ -1157,6 +1479,7 @@ async function updateDashboard() {
             macCell.textContent = d.mac || '–';
             row.insertCell().textContent = d.manufacturer || 'Unbekannt';
             row.insertCell().textContent = d.hostname || '–';
+            row.insertCell().textContent = formatDeviceType(d.device_type);
 
             const meshCell = row.insertCell();
             meshCell.className = connectedVia === 'Unbekannt' ? 'mesh-unknown' : 'mesh-connected';

@@ -5,6 +5,38 @@ import (
 	"time"
 )
 
+func TestRecordWANSpeedMeasurementKeepsSuccessfulValues(t *testing.T) {
+	stats.Lock()
+	originalDownload := stats.WanDownloadMbps
+	originalUpload := stats.WanUploadMbps
+	originalChecked := stats.WanSpeedLastCheckedAt
+	originalMeasured := stats.WanSpeedLastMeasurementAt
+	stats.Unlock()
+	defer func() {
+		stats.Lock()
+		stats.WanDownloadMbps = originalDownload
+		stats.WanUploadMbps = originalUpload
+		stats.WanSpeedLastCheckedAt = originalChecked
+		stats.WanSpeedLastMeasurementAt = originalMeasured
+		stats.Unlock()
+	}()
+
+	checkedAt := time.Now().UTC()
+	recordWANSpeedMeasurement(125.5, true, 42.25, true, checkedAt)
+	stats.RLock()
+	if stats.WanDownloadMbps != 125.5 || stats.WanUploadMbps != 42.25 {
+		t.Fatalf("WAN speed = %.1f/%.1f, want 125.5/42.3", stats.WanDownloadMbps, stats.WanUploadMbps)
+	}
+	stats.RUnlock()
+
+	recordWANSpeedMeasurement(0, false, 38.0, true, checkedAt.Add(time.Minute))
+	stats.RLock()
+	if stats.WanDownloadMbps != 125.5 || stats.WanUploadMbps != 38.0 {
+		t.Fatalf("partial WAN speed update = %.1f/%.1f, want 125.5/38.0", stats.WanDownloadMbps, stats.WanUploadMbps)
+	}
+	stats.RUnlock()
+}
+
 func TestRecordWANMeasurementTracksFailuresAndKeepsLastSuccess(t *testing.T) {
 	stats.Lock()
 	originalLatency := stats.CurrentWanLatency

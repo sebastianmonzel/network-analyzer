@@ -159,11 +159,13 @@ func RunScanCycle(ipsToScan []string, routerIP string, networkState map[string]S
 			macVal = "-"
 		}
 
+		manufacturer := manufacturerForMAC(macVal)
 		webDevices = append(webDevices, DeviceState{
 			IP:           res.IP,
 			MAC:          macVal,
-			Manufacturer: manufacturerForMAC(macVal),
+			Manufacturer: manufacturer,
 			Hostname:     res.Hostname,
+			DeviceType:   inferDeviceType(res.Hostname, manufacturer),
 			Port:         getServiceName(res.Port),
 			Latency:      float64(res.Latency.Milliseconds()),
 			Jitter:       float64(res.Jitter.Milliseconds()),
@@ -189,6 +191,8 @@ func RunScanCycle(ipsToScan []string, routerIP string, networkState map[string]S
 		AvgLatency:        avgLatency,
 		WanLatency:        stats.CurrentWanLatency,
 		WanJitter:         stats.CurrentWanJitter,
+		WanDownloadMbps:   stats.WanDownloadMbps,
+		WanUploadMbps:     stats.WanUploadMbps,
 		WanProbeSuccesses: stats.WanProbeSuccesses,
 	})
 	if len(stats.History) > 120 {
