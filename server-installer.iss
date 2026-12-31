@@ -3,15 +3,15 @@
 #endif
 
 [Setup]
-AppId={{B0E5D6C3-4A74-4E1B-9EAF-2C46CCF8B2B1}
-AppName=Network Analyzer
+AppId={{6A4A9F0D-AB1B-4F3A-9FD5-9C4C3A11C201}
+AppName=Network Analyzer Server
 AppVersion={#MyAppVersion}
 AppPublisher=Sebastian Monzel
 AppPublisherURL=https://github.com/sebastianmonzel/network-analyzer
-DefaultDirName={autopf}\Network Analyzer
+DefaultDirName={autopf}\Network Analyzer Server
 DefaultGroupName=Network Analyzer
 OutputDir=Output
-OutputBaseFilename=network-analyzer-installer
+OutputBaseFilename=network-analyzer-server-installer
 Compression=lzma2
 SolidCompression=yes
 PrivilegesRequired=lowest
@@ -24,15 +24,13 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Files]
 Source: "analyzer.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "agent.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "agent_update.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "LICENSE.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\Network Analyzer"; Filename: "{app}\analyzer.exe"; WorkingDir: "{app}"
-Name: "{group}\Network Analyzer Agent"; Filename: "{app}\agent.exe"; WorkingDir: "{app}"
-Name: "{group}\Uninstall Network Analyzer"; Filename: "{uninstallexe}"
+Name: "{group}\Network Analyzer Server"; Filename: "{app}\analyzer.exe"; WorkingDir: "{app}"
+Name: "{group}\Uninstall Network Analyzer Server"; Filename: "{uninstallexe}"
 
 [Run]
-Filename: "{app}\analyzer.exe"; Description: "Network Analyzer jetzt starten"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\analyzer.exe"; Description: "Network Analyzer Server jetzt starten"; Flags: nowait postinstall skipifsilent

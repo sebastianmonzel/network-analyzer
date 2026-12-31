@@ -16,9 +16,13 @@ function meshNodeKey(node, path) {
     return node.ip || node.mac || `${node.name || 'node'}:${path}`;
 }
 
+function meshText(value) {
+    return typeof value === 'string' ? value : '';
+}
+
 function getMeshNodeKind(node) {
-    const type = (node.device_type || '').toLower().trim();
-    const name = (node.name || '').toLower();
+    const type = meshText(node && node.device_type).toLowerCase().trim();
+    const name = meshText(node && node.name).toLowerCase();
     if (type === 'router' || type === 'fritzbox' || name.includes('router') || name.includes('fritz!box')) return 'router';
     if (type === 'powerline' || name.includes('powerline') || name.includes('power-line')) return 'powerline';
     if (type === 'repeater' || name.includes('repeater')) return 'repeater';
@@ -1355,7 +1359,8 @@ function formatDeviceType(deviceType) {
         powerline: 'Powerline',
         client: 'Unbekanntes Gerät'
     };
-    return types[(deviceType || '').toLowerCase()] || 'Unbekanntes Gerät';
+    const normalizedType = typeof deviceType === 'string' ? deviceType.toLowerCase() : '';
+    return types[normalizedType] || 'Unbekanntes Gerät';
 }
 
 async function updateDashboard() {

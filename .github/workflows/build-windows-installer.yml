@@ -1,4 +1,4 @@
-name: Build Windows Installer
+name: Build Windows Installers
 
 on:
   push:
@@ -10,8 +10,8 @@ permissions:
   contents: write
 
 jobs:
-  build-installer:
-    name: Build Inno Setup installer
+  build-installers:
+    name: Build server and agent installers
     runs-on: windows-latest
 
     steps:
@@ -50,7 +50,7 @@ jobs:
           }
           "APP_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append
 
-      - name: Build installer
+      - name: Build server installer
         shell: pwsh
         run: |
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
@@ -60,13 +60,27 @@ jobs:
           if (-not (Test-Path $iscc)) {
             throw "Inno Setup compiler was not found"
           }
-          & $iscc "/DMyAppVersion=$env:APP_VERSION" installer.iss
+          & $iscc "/DMyAppVersion=$env:APP_VERSION" server-installer.iss
 
-      - name: Upload installer artifact
+      - name: Build agent installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            $iscc = "${env:ProgramFiles}\Inno Setup 6\ISCC.exe"
+          }
+          if (-not (Test-Path $iscc)) {
+            throw "Inno Setup compiler was not found"
+          }
+          & $iscc "/DMyAppVersion=$env:APP_VERSION" agent-installer.iss
+
+      - name: Upload installer artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: network-analyzer-installer
-          path: Output\network-analyzer-installer.exe
+          name: network-analyzer-installers
+          path: |
+            Output\network-analyzer-server-installer.exe
+            Output\network-analyzer-agent-installer.exe
           if-no-files-found: error
 
       - name: Create GitHub release
@@ -76,12 +90,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = "${{ github.ref_name }}"
-          $installer = "Output\network-analyzer-installer.exe"
+          $serverInstaller = "Output\network-analyzer-server-installer.exe"
+          $agentInstaller = "Output\network-analyzer-agent-installer.exe"
 
           if (gh release view $tag 2>$null) {
-            gh release upload $tag $installer --clobber
+            gh release upload $tag $serverInstaller $agentInstaller --clobber
           } else {
-            gh release create $tag $installer `
+            gh release create $tag $serverInstaller $agentInstaller `
               --title "Network Analyzer $tag" `
               --generate-notes
           }
