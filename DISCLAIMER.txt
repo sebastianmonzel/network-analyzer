@@ -1,0 +1,7 @@
+HAFTUNGSAUSSCHLUSS
+
+Die Software wird "wie besehen" und ohne Gewaehr bereitgestellt. Es bestehen keine ausdruecklichen oder stillschweigenden Zusicherungen hinsichtlich Verfuegbarkeit, Fehlerfreiheit, Genauigkeit, Sicherheit oder Eignung fuer einen bestimmten Zweck.
+
+Der Herausgeber haftet nicht fuer Schaeden, Datenverluste, Betriebsunterbrechungen oder sonstige Verluste, die durch Installation, Nutzung, falsche Nutzung oder Nichtverfuegbarkeit der Software entstehen oder damit in Zusammenhang stehen, soweit eine Haftung gesetzlich nicht ausgeschlossen oder beschraenkt werden kann.
+
+Die Nutzung erfolgt auf eigene Verantwortung. Nutzer sind selbst dafuer verantwortlich, Sicherungen vorzunehmen, Zugaenge und Netzwerkdienste abzusichern und die Auswirkungen der Software auf ihre Systeme zu pruefen.

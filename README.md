@@ -353,6 +353,10 @@ Dieses Projekt ist unter der **Elastic License 2.0** lizenziert.
 - ❌ Weitervertrieb/Sublizenzierung nicht erlaubt
 - ❌ SaaS-Nutzung nicht erlaubt (ohne Genehmigung)
 
+## Haftungsausschluss
+
+Die Software wird „wie besehen“ und ohne Gewähr bereitgestellt. Der Herausgeber übernimmt keine Garantie für Verfügbarkeit, Fehlerfreiheit, Genauigkeit oder Eignung für einen bestimmten Zweck. Soweit gesetzlich zulässig, haftet der Herausgeber nicht für Schäden, Datenverluste oder Betriebsunterbrechungen, die durch Installation oder Nutzung der Software entstehen.
+
 Siehe [LICENSE.md](LICENSE.md) für Details.
 
 ## 🤝 Beitragen
