@@ -4,7 +4,9 @@ const viewFiles = [
     'devices',
     'mesh',
     'internet',
-    'caller'
+    'caller',
+    'plugins',
+    'api-docs'
 ];
 
 async function loadFrontend() {

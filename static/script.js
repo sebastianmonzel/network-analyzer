@@ -1363,6 +1363,200 @@ function formatDeviceType(deviceType) {
     return types[normalizedType] || 'Unbekanntes Gerät';
 }
 
+function pluginTypeLabel(type) {
+    const labels = {
+        mesh: 'Mesh-Hierarchie',
+        webfiles: 'Webfiles-Datastore'
+    };
+    return labels[type] || 'Sonstiges Plugin';
+}
+
+const apiDocumentationGroups = [
+    {
+        title: 'Netzwerkanalyse',
+        endpoints: [
+            { method: 'GET', path: '/api/data', description: 'Alle Geräte-, Agent-, Verlauf-, WAN- und Mesh-Daten.' },
+            { method: 'GET', path: '/api/caller', description: 'Gerät, Agent und Mesh-Pfad des Aufrufers.' },
+            { method: 'GET', path: '/api/recommendations', description: 'Automatisch erzeugte Netzwerkempfehlungen.' }
+        ]
+    },
+    {
+        title: 'Mesh und Plugins',
+        endpoints: [
+            { method: 'GET', path: '/api/mesh', description: 'Aktuelle Mesh-Hierarchie.' },
+            { method: 'GET', path: '/api/plugins', description: 'Alle registrierten Plugins und deren Status.' },
+            { method: 'GET', path: '/api/plugins/{id}', description: 'Status eines einzelnen Plugins.' },
+            { method: 'POST', path: '/api/plugins/{id}', description: 'Plugin mit {"enabled": true|false} aktivieren oder deaktivieren.' }
+        ]
+    },
+    {
+        title: 'Server und Updates',
+        endpoints: [
+            { method: 'GET', path: '/api/is-main-server', description: 'Server-Identifikation für die Agentenerkennung.' },
+            { method: 'GET', path: '/api/server-version', description: 'Aktuelle Analyzer-Version.' },
+            { method: 'GET', path: '/api/agent-version', description: 'Aktuelle Agent-Version.' },
+            { method: 'GET', path: '/api/agent-binary', description: 'Agenten-Binärdatei zum Download.' }
+        ]
+    },
+    {
+        title: 'Webfiles',
+        endpoints: [
+            { method: 'GET', path: '/datastore', description: 'Alle Webfiles als JSON oder XML abrufen.' },
+            { method: 'POST', path: '/datastore', description: 'Webfiles-Operation wie retrieve, search, latest oder next ausführen.' },
+            { method: 'GET', path: '/api/webfiles', description: 'Alias für das Webfiles-Datastore.' },
+            { method: 'POST', path: '/api/webfiles', description: 'Alias für Webfiles-Datastore-Operationen.' }
+        ]
+    },
+    {
+        title: 'Agent',
+        endpoints: [
+            { method: 'GET', path: 'http://localhost:8081/data', description: 'Lokale Messdaten eines Network Analyzer Agenten.' }
+        ]
+    }
+];
+
+function renderApiDocumentation(filterText = '') {
+    const container = document.getElementById('apiDocsGroups');
+    if (!container) return;
+
+    const filter = filterText.trim().toLowerCase();
+    container.replaceChildren();
+
+    apiDocumentationGroups.forEach(group => {
+        const endpoints = group.endpoints.filter(endpoint => {
+            if (!filter) return true;
+            return `${group.title} ${endpoint.method} ${endpoint.path} ${endpoint.description}`.toLowerCase().includes(filter);
+        });
+        if (endpoints.length === 0) return;
+
+        const groupElement = document.createElement('section');
+        groupElement.className = 'api-docs-group';
+        const heading = document.createElement('h3');
+        heading.textContent = group.title;
+        groupElement.appendChild(heading);
+
+        const table = document.createElement('div');
+        table.className = 'api-docs-list';
+        endpoints.forEach(endpoint => {
+            const row = document.createElement('article');
+            row.className = 'api-docs-endpoint';
+            const method = document.createElement('span');
+            method.className = `api-method api-method-${endpoint.method.toLowerCase()}`;
+            method.textContent = endpoint.method;
+            let path;
+            if (endpoint.method === 'GET' && !endpoint.path.includes('{')) {
+                path = document.createElement('a');
+                path.href = endpoint.path.startsWith('http') ? endpoint.path : endpoint.path;
+                path.target = endpoint.path.startsWith('http') ? '_blank' : '_blank';
+                path.rel = 'noopener noreferrer';
+            } else {
+                path = document.createElement('code');
+            }
+            path.textContent = endpoint.path;
+            const description = document.createElement('p');
+            description.textContent = endpoint.description;
+            row.append(method, path, description);
+            table.appendChild(row);
+        });
+
+        groupElement.appendChild(table);
+        container.appendChild(groupElement);
+    });
+
+    if (container.childElementCount === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'empty-state';
+        empty.textContent = 'Keine API passend zur Suche.';
+        container.appendChild(empty);
+    }
+}
+
+const apiDocsFilter = document.getElementById('apiDocsFilter');
+if (apiDocsFilter) {
+    apiDocsFilter.addEventListener('input', event => renderApiDocumentation(event.target.value));
+}
+renderApiDocumentation();
+
+async function loadPluginStates() {
+    const container = document.getElementById('pluginList');
+    if (!container) return;
+
+    try {
+        const response = await fetch('/api/plugins');
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+        const data = await response.json();
+        const pluginStates = Array.isArray(data.plugins) ? data.plugins : [];
+        container.replaceChildren();
+
+        if (pluginStates.length === 0) {
+            const empty = document.createElement('p');
+            empty.className = 'empty-state';
+            empty.textContent = 'Keine Plugins registriert.';
+            container.appendChild(empty);
+            return;
+        }
+
+        pluginStates.forEach(plugin => {
+            const card = document.createElement('article');
+            card.className = `card plugin-card ${plugin.enabled ? 'plugin-enabled' : 'plugin-disabled'}`;
+
+            const title = document.createElement('h3');
+            title.textContent = plugin.name || plugin.id;
+
+            const type = document.createElement('span');
+            type.className = 'plugin-type';
+            type.textContent = pluginTypeLabel(plugin.type);
+
+            const description = document.createElement('p');
+            description.textContent = plugin.description || '';
+
+            const status = document.createElement('span');
+            status.className = `plugin-status ${plugin.enabled ? 'plugin-status-active' : 'plugin-status-inactive'}`;
+            status.textContent = plugin.enabled ? 'Aktiviert' : 'Deaktiviert';
+
+            const toggle = document.createElement('label');
+            toggle.className = 'plugin-toggle';
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.checked = Boolean(plugin.enabled);
+            checkbox.setAttribute('aria-label', `${plugin.name || plugin.id} ${plugin.enabled ? 'deaktivieren' : 'aktivieren'}`);
+
+            checkbox.addEventListener('change', async () => {
+                checkbox.disabled = true;
+                status.textContent = 'Wird gespeichert...';
+                try {
+                    const updateResponse = await fetch(`/api/plugins/${encodeURIComponent(plugin.id)}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ enabled: checkbox.checked })
+                    });
+                    if (!updateResponse.ok) {
+                        throw new Error(`HTTP ${updateResponse.status}`);
+                    }
+                    await loadPluginStates();
+                } catch (error) {
+                    console.error('Plugin-Status konnte nicht geändert werden:', error);
+                    checkbox.checked = !checkbox.checked;
+                    status.textContent = plugin.enabled ? 'Aktiviert' : 'Deaktiviert';
+                    checkbox.disabled = false;
+                }
+            });
+
+            const toggleText = document.createElement('span');
+            toggleText.textContent = plugin.enabled ? 'Deaktivieren' : 'Aktivieren';
+            toggle.append(checkbox, toggleText);
+
+            card.append(title, type, description, status, toggle);
+            container.appendChild(card);
+        });
+    } catch (error) {
+        console.error('Plugin-Status konnte nicht geladen werden:', error);
+        container.innerHTML = '<p class="load-error" role="alert">Plugin-Status konnte nicht geladen werden.</p>';
+    }
+}
+
 async function updateDashboard() {
     try {
         const res = await fetch('/api/data');
@@ -1513,4 +1707,6 @@ async function updateDashboard() {
 }
 
 setInterval(updateDashboard, 5000);
+setInterval(loadPluginStates, 5000);
+loadPluginStates();
 updateDashboard();

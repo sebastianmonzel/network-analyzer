@@ -10,6 +10,7 @@ import (
 	"os"
 	"strings"
 
+	"network-scanner/analyzer/plugins"
 	staticassets "network-scanner/static"
 )
 
@@ -24,6 +25,12 @@ func StartWebServer() {
 		w.Header().Set("Cache-Control", "no-cache")
 		staticFiles.ServeHTTP(w, r)
 	})))
+
+	mux.HandleFunc("/openapi.yaml", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/yaml; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-cache")
+		http.ServeFileFS(w, r, staticassets.Files, "openapi.yaml")
+	})
 
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/" {
@@ -124,6 +131,66 @@ func StartWebServer() {
 		json.NewEncoder(w).Encode(map[string]string{"version": ServerVersion})
 	})
 
+	mux.HandleFunc("/api/plugins", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.Method != http.MethodGet {
+			http.Error(w, "Methode nicht erlaubt", http.StatusMethodNotAllowed)
+			return
+		}
+		json.NewEncoder(w).Encode(map[string]interface{}{"plugins": GetPluginStates()})
+	})
+
+	mux.HandleFunc("/api/plugins/", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.Method != http.MethodGet && r.Method != http.MethodPost {
+			http.Error(w, "Methode nicht erlaubt", http.StatusMethodNotAllowed)
+			return
+		}
+
+		id := strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/plugins/"), "/")
+		if id == "" {
+			http.Error(w, "Plugin-ID fehlt", http.StatusBadRequest)
+			return
+		}
+		if r.Method == http.MethodGet {
+			plugin, exists := GetPluginState(id)
+			if !exists {
+				http.Error(w, "Plugin nicht gefunden", http.StatusNotFound)
+				return
+			}
+			json.NewEncoder(w).Encode(plugin)
+			return
+		}
+
+		var request struct {
+			Enabled *bool `json:"enabled"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil || request.Enabled == nil {
+			http.Error(w, "JSON-Feld \"enabled\" erwartet", http.StatusBadRequest)
+			return
+		}
+		if !SetPluginEnabled(id, *request.Enabled) {
+			http.Error(w, "Plugin nicht gefunden", http.StatusNotFound)
+			return
+		}
+		if err := SavePluginConfig(); err != nil {
+			http.Error(w, "Plugin-Konfiguration konnte nicht gespeichert werden", http.StatusInternalServerError)
+			return
+		}
+
+		if id == "fritzbox" || id == "unifi" {
+			subnet, err := GetLocalSubnet()
+			if err == nil {
+				UpdateMeshTopology(subnet + "1")
+			} else if !*request.Enabled {
+				UpdateMeshTopology("")
+			}
+		}
+
+		plugin, _ := GetPluginState(id)
+		json.NewEncoder(w).Encode(plugin)
+	})
+
 	mux.HandleFunc("/api/agent-binary", func(w http.ResponseWriter, r *http.Request) {
 		if _, err := os.Stat(agentBinaryFile); os.IsNotExist(err) {
 			http.Error(w, "Update-Datei nicht gefunden", http.StatusNotFound)
@@ -132,7 +199,7 @@ func StartWebServer() {
 		http.ServeFile(w, r, agentBinaryFile)
 	})
 
-	registerWebfilesModule(mux)
+	plugins.RegisterAllWebfilesRoutes(mux)
 
 	fmt.Println("\n=======================================================")
 	fmt.Println("🚀 WEBDASHBOARD GESTARTET: http://localhost:8080")

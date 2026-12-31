@@ -1,0 +1,8 @@
+{
+  "base_url": "https://unifi.local",
+  "site": "default",
+  "skip_tls_verify": true,
+  "username_env": "UNIFI_USERNAME",
+  "password_env": "UNIFI_PASSWORD",
+  "api_key_env": "UNIFI_API_KEY"
+}

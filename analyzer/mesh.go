@@ -1,88 +1,13 @@
 package analyzer
 
 import (
-	"bytes"
-	"encoding/xml"
 	"fmt"
-	"io"
-	"net/http"
 	"strings"
 	"time"
+
+	"network-scanner/analyzer/plugins"
+	_ "network-scanner/analyzer/plugins/fritzbox"
 )
-
-func sendSOAPRequest(deviceIP, service, action string, soapBody string) ([]byte, error) {
-	targetURL := fmt.Sprintf("http://%s:49000/upnp/control/%s", deviceIP, service)
-	soapAction := fmt.Sprintf("urn:dslforum-org:service:%s:1#%s", service, action)
-
-	envelope := fmt.Sprintf(`<?xml version="1.0"?>
-<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">
-    <s:Body>
-        %s
-    </s:Body>
-</s:Envelope>`, soapBody)
-
-	req, err := http.NewRequest("POST", targetURL, bytes.NewBuffer([]byte(envelope)))
-	if err != nil {
-		return nil, err
-	}
-
-	req.Header.Set("Content-Type", "text/xml; charset=\"utf-8\"")
-	req.Header.Set("SOAPAction", fmt.Sprintf(`"%s"`, soapAction))
-
-	client := &http.Client{Timeout: 2 * time.Second}
-	resp, err := client.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-
-	return io.ReadAll(resp.Body)
-}
-
-func fetchHostsFromDevice(deviceIP string) ([]*NetworkNode, error) {
-	bodyCount := `<u:GetHostNumberOfEntries xmlns:u="urn:dslforum-org:service:Hosts:1"/>`
-	respData, err := sendSOAPRequest(deviceIP, "Hosts", "GetHostNumberOfEntries", bodyCount)
-	if err != nil {
-		return nil, err
-	}
-
-	var envCount Envelope
-	if err := xml.Unmarshal(respData, &envCount); err != nil {
-		return nil, err
-	}
-	count := envCount.Body.GetHostNumberOfEntriesResponse.HostNumberOfEntries
-
-	var hosts []*NetworkNode
-	for i := 0; i < count; i++ {
-		bodyEntry := fmt.Sprintf(`<u:GetGenericHostEntry xmlns:u="urn:dslforum-org:service:Hosts:1"><NewIndex>%d</NewIndex></u:GetGenericHostEntry>`, i)
-		respEntry, err := sendSOAPRequest(deviceIP, "Hosts", "GetGenericHostEntry", bodyEntry)
-		if err != nil {
-			continue
-		}
-
-		var envEntry Envelope
-		if err := xml.Unmarshal(respEntry, &envEntry); err != nil {
-			continue
-		}
-
-		res := envEntry.Body.GetGenericHostEntryResponse
-		if res.IPAddress == "" {
-			continue
-		}
-
-		manufacturer := manufacturerForMAC(res.MACAddress)
-		hosts = append(hosts, &NetworkNode{
-			Name:         res.HostName,
-			IP:           res.IPAddress,
-			MAC:          res.MACAddress,
-			Manufacturer: manufacturer,
-			DeviceType:   inferDeviceType(res.HostName, manufacturer),
-			Active:       res.Active,
-		})
-	}
-
-	return hosts, nil
-}
 
 func meshInfrastructureType(name string) (string, bool) {
 	name = strings.ToLower(name)
@@ -102,65 +27,6 @@ func appendMeshClients(parent *NetworkNode, hosts []*NetworkNode, seenIPs map[st
 		}
 		parent.Children = append(parent.Children, client)
 		seenIPs[client.IP] = true
-	}
-}
-
-func buildMeshTree(boxIP string, showOnlyActive bool) *NetworkNode {
-	fmt.Println("[Mesh] Verbinde mit FRITZ!Box...")
-
-	boxHosts, err := fetchHostsFromDevice(boxIP)
-	if err != nil {
-		fmt.Printf("[Mesh] Fehler beim Abrufen der FRITZ!Box Hosts: %v\n", err)
-		return nil
-	}
-
-	root := &NetworkNode{
-		Name:       "FRITZ!Box",
-		IP:         boxIP,
-		MAC:        "Router",
-		DeviceType: "router",
-		Active:     true,
-	}
-
-	var infrastructureNodes []*NetworkNode
-	seenIPs := make(map[string]bool)
-	seenIPs[boxIP] = true
-	for _, h := range boxHosts {
-		deviceType, isInfrastructure := meshInfrastructureType(h.Name)
-		if !isInfrastructure || (showOnlyActive && !h.Active) {
-			continue
-		}
-		node := *h
-		node.DeviceType = deviceType
-		node.Manufacturer = manufacturerForMAC(node.MAC)
-		node.Children = nil
-		infrastructureNodes = append(infrastructureNodes, &node)
-		seenIPs[h.IP] = true
-	}
-
-	for _, infrastructureNode := range infrastructureNodes {
-		repHosts, err := fetchHostsFromDevice(infrastructureNode.IP)
-		if err != nil {
-			fmt.Printf("[Mesh] Geräteliste von %s (%s) konnte nicht abgerufen werden: %v\n", infrastructureNode.Name, infrastructureNode.IP, err)
-		}
-		appendMeshClients(infrastructureNode, repHosts, seenIPs, showOnlyActive)
-		root.Children = append(root.Children, infrastructureNode)
-	}
-
-	appendMeshClients(root, boxHosts, seenIPs, showOnlyActive)
-
-	return root
-}
-
-func updateMeshTree(boxIP string) {
-	meshTree := buildMeshTree(boxIP, true)
-	if meshTree != nil {
-		stats.Lock()
-		stats.MeshTree = meshTree
-		stats.LastMeshUpdate = time.Now().Format("15:04:05")
-		enrichDevicesWithMeshInfo(meshTree)
-		stats.Unlock()
-		fmt.Println("[Mesh] ✅ Mesh-Topologie aktualisiert")
 	}
 }
 
@@ -221,7 +87,58 @@ func enrichDevicesWithMeshInfo(meshTree *NetworkNode) {
 }
 
 func UpdateMeshTopology(boxIP string) {
-	updateMeshTree(boxIP)
+	providers := plugins.GetEnabledMeshProviders()
+	if len(providers) == 0 {
+		stats.Lock()
+		stats.MeshTree = nil
+		stats.LastMeshUpdate = ""
+		for i := range stats.Devices {
+			stats.Devices[i].ConnectedVia = "Unbekannt"
+			stats.Devices[i].MeshIcon = "❓"
+		}
+		stats.Unlock()
+		return
+	}
+
+	for _, provider := range providers {
+		providerNode, err := provider.GetTopology(boxIP, true)
+		if err != nil {
+			fmt.Printf("[Mesh] Fehler beim Abrufen der %s-Topologie: %v\n", provider.ID(), err)
+			continue
+		}
+		if providerNode == nil {
+			continue
+		}
+
+		meshTree := convertMeshProviderNode(providerNode)
+		stats.Lock()
+		stats.MeshTree = meshTree
+		stats.LastMeshUpdate = time.Now().Format("15:04:05")
+		enrichDevicesWithMeshInfo(meshTree)
+		stats.Unlock()
+		fmt.Println("[Mesh] ✅ Mesh-Topologie aktualisiert")
+		return
+	}
+}
+
+func convertMeshProviderNode(providerNode *plugins.MeshNode) *NetworkNode {
+	if providerNode == nil {
+		return nil
+	}
+	node := &NetworkNode{
+		Name:         providerNode.Name,
+		IP:           providerNode.IP,
+		MAC:          providerNode.MAC,
+		Manufacturer: providerNode.Manufacturer,
+		DeviceType:   providerNode.DeviceType,
+		Active:       providerNode.Active,
+	}
+	for _, child := range providerNode.Children {
+		if converted := convertMeshProviderNode(child); converted != nil {
+			node.Children = append(node.Children, converted)
+		}
+	}
+	return node
 }
 
 func PrintMeshTree(root *NetworkNode) {

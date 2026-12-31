@@ -29,6 +29,7 @@ jobs:
 
       - name: Build Windows binaries
         run: |
+          Set-Content -Encoding ascii -Path auto_update.json -Value '{"enabled":true}'
           $version = "${{ github.ref_name }}"
           if ("${{ github.ref_type }}" -eq "tag") {
             $version = $version.TrimStart("v")

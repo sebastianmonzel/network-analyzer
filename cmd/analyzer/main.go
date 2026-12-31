@@ -10,6 +10,7 @@ import (
 
 func main() {
 	analyzer.LoadStatsFromFile()
+	analyzer.LoadPluginConfig()
 	analyzer.StartAutoUpdater()
 
 	subnet, err := analyzer.GetLocalSubnet()
@@ -34,7 +35,9 @@ func main() {
 
 	// Mesh-Topologie beim Start synchron aufbauen und anschließend ausgeben
 	boxIP := routerIP
-	analyzer.UpdateMeshTopology(boxIP)
+	if analyzer.HasEnabledMeshProvider() {
+		analyzer.UpdateMeshTopology(boxIP)
+	}
 
 	for i := 0; i < 20; i++ {
 		stats := analyzer.GetStats()
@@ -47,8 +50,12 @@ func main() {
 		time.Sleep(250 * time.Millisecond)
 	}
 
-	if stats := analyzer.GetStats(); stats == nil || stats.MeshTree == nil {
-		fmt.Println("[Mesh] Keine Topologie erkannt (FRITZ!Box nicht erreichbar oder keine Repeater/Clients gefunden).")
+	if analyzer.HasEnabledMeshProvider() {
+		if stats := analyzer.GetStats(); stats == nil || stats.MeshTree == nil {
+			fmt.Println("[Mesh] Keine Topologie erkannt (FRITZ!Box nicht erreichbar oder keine Repeater/Clients gefunden).")
+		}
+	} else {
+		fmt.Println("[Plugin] Keine Mesh-Integration aktiviert.")
 	}
 
 	knownIPs := analyzer.RunScanCycle(allIPs, routerIP, networkState, missCounts, "INITIALER KOMPLETT-SCAN", true)
@@ -70,7 +77,7 @@ func main() {
 		ticks++
 		meshUpdateTicks++
 
-		if meshUpdateTicks >= 20 {
+		if meshUpdateTicks >= 20 && analyzer.HasEnabledMeshProvider() {
 			analyzer.UpdateMeshTopology(boxIP)
 			meshUpdateTicks = 0
 		}

@@ -1,6 +1,10 @@
 package main
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
 
 func TestIsNewerVersion(t *testing.T) {
 	tests := []struct {
@@ -19,5 +23,24 @@ func TestIsNewerVersion(t *testing.T) {
 		if got := isNewerVersion(test.candidate, test.current); got != test.want {
 			t.Errorf("isNewerVersion(%q, %q) = %v, want %v", test.candidate, test.current, got, test.want)
 		}
+	}
+}
+
+func TestAutoUpdatesDisabledByDefault(t *testing.T) {
+	executable, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	configPath := filepath.Join(filepath.Dir(executable), "auto_update.json")
+	_ = os.Remove(configPath)
+	t.Cleanup(func() { _ = os.Remove(configPath) })
+	if autoUpdatesEnabled() {
+		t.Fatal("auto updates should be disabled without auto_update.json")
+	}
+	if err := os.WriteFile(configPath, []byte(`{"enabled":true}`), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if !autoUpdatesEnabled() {
+		t.Fatal("auto updates should be enabled when configured")
 	}
 }

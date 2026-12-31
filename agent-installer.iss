@@ -32,6 +32,7 @@ Source: "agent.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "LICENSE.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "DISCLAIMER.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "auto_update.json"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\Network Analyzer Agent"; Filename: "{app}\agent.exe"; WorkingDir: "{app}"

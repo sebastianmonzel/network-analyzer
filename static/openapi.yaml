@@ -1,0 +1,103 @@
+openapi: 3.0.3
+info:
+  title: Network Analyzer API
+  description: HTTP APIs des Network Analyzer und seiner Agenten.
+  version: 0.0.2
+security: []
+servers:
+  - url: http://localhost:8080
+    description: Network Analyzer
+  - url: http://localhost:8081
+    description: Network Analyzer Agent
+paths:
+  /api/data:
+    get:
+      summary: Alle Netzwerkdaten abrufen
+      responses:
+        "200": {description: Aktuelle Netzwerkdaten}
+  /api/recommendations:
+    get:
+      summary: Netzwerkempfehlungen abrufen
+      responses:
+        "200": {description: Netzwerkempfehlungen}
+  /api/caller:
+    get:
+      summary: Aufruferdaten abrufen
+      responses:
+        "200": {description: Aufruferdaten}
+  /api/mesh:
+    get:
+      summary: Mesh-Hierarchie abrufen
+      responses:
+        "200": {description: Mesh-Hierarchie}
+  /api/is-main-server:
+    get:
+      summary: Analyzer als Hauptserver identifizieren
+      responses:
+        "200": {description: Server-Identifikation}
+  /api/server-version:
+    get:
+      summary: Server-Version abrufen
+      responses:
+        "200": {description: Server-Version}
+  /api/agent-version:
+    get:
+      summary: Agent-Version abrufen
+      responses:
+        "200": {description: Agent-Version}
+  /api/agent-binary:
+    get:
+      summary: Agent-Binärdatei herunterladen
+      responses:
+        "200": {description: Agent-Binärdatei}
+  /api/plugins:
+    get:
+      summary: Registrierte Plugins abrufen
+      responses:
+        "200": {description: Plugin-Liste}
+  /api/plugins/{id}:
+    get:
+      summary: Plugin-Status abrufen
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      responses:
+        "200": {description: Plugin-Status}
+    post:
+      summary: Plugin aktivieren oder deaktivieren
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled: {type: boolean}
+      responses:
+        "200": {description: Aktualisierter Plugin-Status}
+  /datastore:
+    get:
+      summary: Webfiles abrufen
+      responses:
+        "200": {description: Webfiles abrufen}
+    post:
+      summary: Webfiles-Operation ausführen
+      responses:
+        "200": {description: Webfiles-Operation ausführen}
+  /api/webfiles:
+    get:
+      summary: Webfiles-Alias abrufen
+      responses:
+        "200": {description: Webfiles-Alias abrufen}
+    post:
+      summary: Webfiles-Alias-Operation ausführen
+      responses:
+        "200": {description: Webfiles-Alias-Operation ausführen}
+  /data:
+    get:
+      summary: Agent-Messdaten abrufen
+      servers:
+        - url: http://localhost:8081
+      responses:
+        "200": {description: Agent-Messdaten}

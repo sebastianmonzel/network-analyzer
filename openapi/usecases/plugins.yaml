@@ -1,0 +1,87 @@
+api/plugins:
+  get:
+    tags: [Plugins]
+    summary: List registered plugins
+    operationId: listPlugins
+    responses:
+      "200":
+        description: Registered plugins and their enabled state.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [plugins]
+              properties:
+                plugins:
+                  type: array
+                  items:
+                    $ref: "#/schemas/PluginState"
+
+api/plugins/{id}:
+  get:
+    tags: [Plugins]
+    summary: Get a plugin state
+    operationId: getPlugin
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: Plugin state.
+        content:
+          application/json:
+            schema:
+              $ref: "#/schemas/PluginState"
+      "404":
+        description: Plugin not found.
+  post:
+    tags: [Plugins]
+    summary: Enable or disable a plugin
+    operationId: setPluginEnabled
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [enabled]
+            properties:
+              enabled:
+                type: boolean
+    responses:
+      "200":
+        description: Updated plugin state.
+        content:
+          application/json:
+            schema:
+              $ref: "#/schemas/PluginState"
+      "400":
+        description: Invalid request body.
+      "404":
+        description: Plugin not found.
+
+schemas:
+  PluginState:
+    type: object
+    required: [id, name, description, enabled]
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+      description:
+        type: string
+      type:
+        type: string
+        enum: [mesh, webfiles]
+      enabled:
+        type: boolean

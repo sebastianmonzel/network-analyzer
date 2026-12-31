@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"time"
 )
@@ -17,6 +18,26 @@ const (
 )
 
 var AgentVersion = "0.0.1"
+
+type autoUpdateConfig struct {
+	Enabled bool `json:"enabled"`
+}
+
+func autoUpdatesEnabled() bool {
+	configPath := "auto_update.json"
+	if executable, err := os.Executable(); err == nil {
+		configPath = filepath.Join(filepath.Dir(executable), "auto_update.json")
+	}
+	data, err := os.ReadFile(configPath)
+	if err != nil {
+		return false
+	}
+	var config autoUpdateConfig
+	if err := json.Unmarshal(data, &config); err != nil {
+		return false
+	}
+	return config.Enabled
+}
 
 type gitHubRelease struct {
 	TagName string `json:"tag_name"`
@@ -159,6 +180,9 @@ func versionPart(parts []string, index int) int {
 }
 
 func checkForUpdate() {
+	if !autoUpdatesEnabled() {
+		return
+	}
 	if checkGitHubAgentUpdate(gitHubReleaseAPI) {
 		return
 	}

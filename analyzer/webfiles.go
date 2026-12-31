@@ -41,6 +41,10 @@ func registerWebfilesModule(mux *http.ServeMux) {
 }
 
 func handleWebfilesRequest(w http.ResponseWriter, r *http.Request) {
+	if !WebfilesPluginEnabled() {
+		http.Error(w, "Webfiles-Plugin ist deaktiviert", http.StatusServiceUnavailable)
+		return
+	}
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	w.Header().Set("Access-Control-Allow-Headers", "*")
 	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")

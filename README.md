@@ -203,6 +203,32 @@ const checkTarget = "8.8.8.8:53"  // Google DNS
 - **GET `/api/agent-version`** - Aktuelle Agent-Version
 - **GET `/api/agent-binary`** - Agent-Binärdatei zum Download
 - **GET `/api/server-version`** - Aktuelle Server-Version
+- **GET `/api/plugins`** - Registrierte Plugins und deren Status
+- **GET `/api/plugins/{id}`** - Status eines Plugins
+- **POST `/api/plugins/{id}`** - Plugin mit `{"enabled": true|false}` einschalten oder abschalten
+
+### Plugin-Typen
+
+- **Mesh-Provider:** FRITZ!Box und UniFi stellen Netzwerk-Mesh-Hierarchien bereit.
+- **Webfiles-Provider:** Das Webfiles-Remote-Datastore stellt Netzwerkdaten über `/datastore` und `/api/webfiles` bereit.
+- UniFi ist standardmäßig deaktiviert. Webfiles und FRITZ!Box sind standardmäßig aktiviert.
+
+### UniFi-Plugin
+
+Das UniFi-Plugin ist standardmäßig deaktiviert. Aktivieren Sie es über:
+
+```bash
+curl -X POST http://localhost:8080/api/plugins/unifi \
+  -H "Content-Type: application/json" \
+  -d '{"enabled":true}'
+```
+
+Die Controller-Verbindung wird in `unifi.json` konfiguriert. Zugangsdaten werden nicht in dieser Datei gespeichert:
+
+- `UNIFI_API_KEY` für API-Key-Authentifizierung
+- oder `UNIFI_USERNAME` und `UNIFI_PASSWORD` für die Controller-Anmeldung
+
+Mit `devices_path` kann eine individuelle Geräte-Endpunktadresse gesetzt werden.
 - **POST `/datastore/`** - Webfiles-Remote-Datastore für `MRemoteDatastore` (JSON und XML)
 - **POST `/api/webfiles`** - Alias für die Webfiles-Remote-Datastore-Schnittstelle
 

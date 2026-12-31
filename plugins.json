@@ -1,0 +1,7 @@
+{
+  "plugins": {
+    "fritzbox": true,
+    "unifi": false,
+    "webfiles": true
+  }
+}

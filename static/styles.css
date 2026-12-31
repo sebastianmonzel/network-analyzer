@@ -668,6 +668,177 @@ h1 {
     line-height: 1.5;
 }
 
+.plugin-help {
+    color: #bbb;
+    margin: 0 0 18px;
+}
+
+.plugin-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+}
+
+.plugin-card {
+    position: relative;
+    display: grid;
+    gap: 10px;
+}
+
+.plugin-card h3 {
+    margin: 0;
+    padding-right: 90px;
+}
+
+.plugin-card p {
+    margin: 0;
+    color: #bbb;
+}
+
+.plugin-type {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: #2d3440;
+    color: #d7dce3;
+    font-size: 0.78em;
+}
+
+.plugin-status {
+    font-weight: 700;
+}
+
+.plugin-status-active {
+    color: #66bb6a;
+}
+
+.plugin-status-inactive {
+    color: #b0b0b0;
+}
+
+.plugin-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: fit-content;
+    cursor: pointer;
+}
+
+.api-docs-help {
+    color: #bbb;
+}
+
+.api-docs-help a {
+    margin-left: 8px;
+}
+
+.api-docs-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin: 8px 0 18px;
+}
+
+.api-docs-filter input {
+    min-width: 280px;
+    padding: 8px 10px;
+    border: 1px solid #444;
+    border-radius: 6px;
+    background: #202020;
+    color: #f0f0f0;
+}
+
+.api-docs-groups {
+    display: grid;
+    gap: 18px;
+}
+
+.api-docs-group {
+    border: 1px solid #333;
+    border-radius: 8px;
+    padding: 16px;
+    background: #181818;
+}
+
+.api-docs-group h3 {
+    margin: 0 0 12px;
+}
+
+.api-docs-list {
+    display: grid;
+    gap: 8px;
+}
+
+.api-docs-endpoint {
+    display: grid;
+    grid-template-columns: 74px minmax(260px, 1fr) 2fr;
+    align-items: center;
+    gap: 12px;
+    padding: 10px;
+    border-top: 1px solid #2c2c2c;
+}
+
+.api-docs-endpoint p {
+    margin: 0;
+    color: #bbb;
+}
+
+.api-docs-endpoint a {
+    overflow-wrap: anywhere;
+    color: #73b7ff;
+    font-family: monospace;
+    font-size: 0.95em;
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+}
+
+.api-docs-endpoint a:hover,
+.api-docs-endpoint a:focus-visible {
+    color: #b8dcff;
+    text-decoration-thickness: 2px;
+}
+
+.api-docs-endpoint code {
+    color: #d4dde8;
+    font-size: 0.95em;
+    overflow-wrap: anywhere;
+}
+
+.api-method {
+    text-align: center;
+    border-radius: 5px;
+    padding: 5px 8px;
+    font-weight: 700;
+    font-size: 0.82em;
+}
+
+.api-method-get {
+    background: #1b5e20;
+    color: #c8e6c9;
+}
+
+.api-method-post {
+    background: #4a3b00;
+    color: #ffe082;
+}
+
+@media (max-width: 760px) {
+    .api-docs-endpoint {
+        grid-template-columns: 74px 1fr;
+    }
+    .api-docs-endpoint p {
+        grid-column: 1 / -1;
+    }
+    .api-docs-filter input {
+        min-width: 0;
+        width: 200px;
+    }
+}
+
 canvas {
     max-height: 280px;
 }

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"time"
 )
@@ -18,6 +19,26 @@ const (
 
 var ServerVersion = "0.0.1"
 
+type autoUpdateConfig struct {
+	Enabled bool `json:"enabled"`
+}
+
+func autoUpdatesEnabled() bool {
+	configPath := "auto_update.json"
+	if executable, err := os.Executable(); err == nil {
+		configPath = filepath.Join(filepath.Dir(executable), "auto_update.json")
+	}
+	data, err := os.ReadFile(configPath)
+	if err != nil {
+		return false
+	}
+	var config autoUpdateConfig
+	if err := json.Unmarshal(data, &config); err != nil {
+		return false
+	}
+	return config.Enabled
+}
+
 type serverGitHubRelease struct {
 	TagName string `json:"tag_name"`
 	Assets  []struct {
@@ -28,6 +49,9 @@ type serverGitHubRelease struct {
 
 func StartAutoUpdater() {
 	go func() {
+		if !autoUpdatesEnabled() {
+			return
+		}
 		time.Sleep(10 * time.Second)
 		checkServerGitHubUpdate(gitHubServerRelease)
 		ticker := time.NewTicker(10 * time.Minute)

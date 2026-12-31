@@ -28,6 +28,8 @@ tags:
     description: Identify the analyzer and discover update metadata.
   - name: Webfiles
     description: Interoperate through the webfiles remote-datastore protocol.
+  - name: Plugins
+    description: Manage optional server integrations.
 
 paths:
   /api/data:
@@ -52,6 +54,10 @@ paths:
     $ref: "./openapi/usecases/server-discovery.yaml#/api~1is-main-server"
   /api/server-version:
     $ref: "./openapi/usecases/server-discovery.yaml#/api~1server-version"
+  /api/plugins:
+    $ref: "./openapi/usecases/plugins.yaml#/api~1plugins"
+  /api/plugins/{id}:
+    $ref: "./openapi/usecases/plugins.yaml#/api~1plugins~1{id}"
 
   /datastore:
     $ref: "./openapi/usecases/webfiles.yaml#/datastore"
