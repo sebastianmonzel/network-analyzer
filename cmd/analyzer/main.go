@@ -10,6 +10,7 @@ import (
 
 func main() {
 	analyzer.LoadStatsFromFile()
+	analyzer.StartAutoUpdater()
 
 	subnet, err := analyzer.GetLocalSubnet()
 	if err != nil {

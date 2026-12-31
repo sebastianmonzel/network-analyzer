@@ -13,7 +13,8 @@ import (
 	staticassets "network-scanner/static"
 )
 
-const currentAgentVersion = "1.0"
+var currentAgentVersion = ServerVersion
+
 const agentBinaryFile = "agent_update" // Unter Windows: "agent_update.exe"
 
 func StartWebServer() {
@@ -116,6 +117,11 @@ func StartWebServer() {
 	mux.HandleFunc("/api/agent-version", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]string{"version": currentAgentVersion})
+	})
+
+	mux.HandleFunc("/api/server-version", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]string{"version": ServerVersion})
 	})
 
 	mux.HandleFunc("/api/agent-binary", func(w http.ResponseWriter, r *http.Request) {

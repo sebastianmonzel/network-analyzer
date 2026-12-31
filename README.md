@@ -202,6 +202,7 @@ const checkTarget = "8.8.8.8:53"  // Google DNS
 - **GET `/api/is-main-server`** - Server-Identifikation
 - **GET `/api/agent-version`** - Aktuelle Agent-Version
 - **GET `/api/agent-binary`** - Agent-Binärdatei zum Download
+- **GET `/api/server-version`** - Aktuelle Server-Version
 - **POST `/datastore/`** - Webfiles-Remote-Datastore für `MRemoteDatastore` (JSON und XML)
 - **POST `/api/webfiles`** - Alias für die Webfiles-Remote-Datastore-Schnittstelle
 

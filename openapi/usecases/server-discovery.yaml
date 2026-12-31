@@ -18,3 +18,21 @@ api/is-main-server:
                 status:
                   type: string
                   example: active
+
+api/server-version:
+  get:
+    tags: [Server Discovery]
+    summary: Get the current server version
+    operationId: getServerVersion
+    responses:
+      "200":
+        description: Current server version.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version]
+              properties:
+                version:
+                  type: string
+                  example: "0.0.1"

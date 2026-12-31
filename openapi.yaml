@@ -50,6 +50,8 @@ paths:
 
   /api/is-main-server:
     $ref: "./openapi/usecases/server-discovery.yaml#/api~1is-main-server"
+  /api/server-version:
+    $ref: "./openapi/usecases/server-discovery.yaml#/api~1server-version"
 
   /datastore:
     $ref: "./openapi/usecases/webfiles.yaml#/datastore"

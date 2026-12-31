@@ -29,8 +29,17 @@ jobs:
 
       - name: Build Windows binaries
         run: |
-          go build -o analyzer.exe ./cmd/analyzer
-          go build -o agent.exe ./agent
+          $version = "${{ github.ref_name }}"
+          if ("${{ github.ref_type }}" -eq "tag") {
+            $version = $version.TrimStart("v")
+          } else {
+            $version = "0.0.${{ github.run_number }}"
+          }
+          if ($version -notmatch '^\d+\.\d+\.\d+(?:\.\d+)?$') {
+            $version = "0.0.${{ github.run_number }}"
+          }
+          go build -ldflags "-X network-scanner/analyzer.ServerVersion=$version" -o analyzer.exe ./cmd/analyzer
+          go build -ldflags "-X main.AgentVersion=$version" -o agent.exe ./agent
           Copy-Item agent.exe agent_update.exe
 
       - name: Install Inno Setup
@@ -81,6 +90,8 @@ jobs:
           path: |
             Output\network-analyzer-server-installer.exe
             Output\network-analyzer-agent-installer.exe
+            analyzer.exe
+            agent.exe
           if-no-files-found: error
 
       - name: Create GitHub release
@@ -94,9 +105,9 @@ jobs:
           $agentInstaller = "Output\network-analyzer-agent-installer.exe"
 
           if (gh release view $tag 2>$null) {
-            gh release upload $tag $serverInstaller $agentInstaller --clobber
+            gh release upload $tag $serverInstaller $agentInstaller analyzer.exe agent.exe agent_update.exe --clobber
           } else {
-            gh release create $tag $serverInstaller $agentInstaller `
+            gh release create $tag $serverInstaller $agentInstaller analyzer.exe agent.exe agent_update.exe `
               --title "Network Analyzer $tag" `
               --generate-notes
           }
