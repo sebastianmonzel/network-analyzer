@@ -1,0 +1,68 @@
+schemas:
+  AgentState:
+    type: object
+    required: [hostname, device_type, ip, latency_ms, jitter_ms, wifi_rssi_dbm, access_point, repeater_name, version, probe_attempts, probe_successes]
+    properties:
+      hostname:
+        type: string
+      device_type:
+        type: string
+      ip:
+        type: string
+        format: ipv4
+      latency_ms:
+        type: number
+        format: double
+      jitter_ms:
+        type: number
+        format: double
+      wifi_rssi_dbm:
+        type: integer
+      access_point:
+        type: string
+      repeater_name:
+        type: string
+      version:
+        type: string
+      last_updated:
+        type: string
+      last_checked_at:
+        type: string
+      last_measurement_at:
+        type: string
+      probe_attempts:
+        type: integer
+      probe_successes:
+        type: integer
+
+  AgentPayload:
+    type: object
+    required: [hostname, ip, latency_ms, jitter_ms, wifi_rssi_dbm, access_point, repeater_name, version, probe_attempts, probe_successes]
+    properties:
+      hostname:
+        type: string
+      ip:
+        type: string
+        format: ipv4
+      latency_ms:
+        type: number
+        format: double
+      jitter_ms:
+        type: number
+        format: double
+      wifi_rssi_dbm:
+        type: integer
+      access_point:
+        type: string
+      repeater_name:
+        type: string
+      version:
+        type: string
+      last_checked_at:
+        type: string
+      last_measurement_at:
+        type: string
+      probe_attempts:
+        type: integer
+      probe_successes:
+        type: integer

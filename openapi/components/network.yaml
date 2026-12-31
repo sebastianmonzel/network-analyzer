@@ -1,0 +1,154 @@
+schemas:
+  DeviceState:
+    type: object
+    required: [ip, mac, hostname, device_type, port, latency_ms, jitter_ms, status, connected_via, mesh_icon]
+    properties:
+      ip:
+        type: string
+        format: ipv4
+      mac:
+        type: string
+      manufacturer:
+        type: string
+      hostname:
+        type: string
+      device_type:
+        type: string
+      port:
+        type: string
+      latency_ms:
+        type: number
+        format: double
+      jitter_ms:
+        type: number
+        format: double
+      status:
+        type: string
+      connected_via:
+        type: string
+      mesh_icon:
+        type: string
+
+  HistoryPoint:
+    type: object
+    required: [time, active, avg_latency, wan_latency_ms, wan_jitter_ms, wan_download_mbps, wan_upload_mbps, wan_probe_successes]
+    properties:
+      time:
+        type: string
+        example: "16:30:00"
+      active:
+        type: integer
+      avg_latency:
+        type: number
+        format: double
+      wan_latency_ms:
+        type: number
+        format: double
+      wan_jitter_ms:
+        type: number
+        format: double
+      wan_download_mbps:
+        type: number
+        format: double
+      wan_upload_mbps:
+        type: number
+        format: double
+      wan_probe_successes:
+        type: integer
+
+  NetworkNode:
+    type: object
+    required: [name, ip, mac, device_type, active]
+    properties:
+      name:
+        type: string
+      ip:
+        type: string
+        format: ipv4
+      mac:
+        type: string
+      manufacturer:
+        type: string
+      device_type:
+        type: string
+      active:
+        type: boolean
+      children:
+        type: array
+        items:
+          $ref: "#/schemas/NetworkNode"
+
+  NetworkStats:
+    type: object
+    required: [devices, history, agents, recommendations, current_wan_latency, current_wan_jitter, wan_download_mbps, wan_upload_mbps, wan_probe_attempts, wan_probe_successes, last_mesh_update]
+    properties:
+      devices:
+        type: array
+        items:
+          $ref: "#/schemas/DeviceState"
+      history:
+        type: array
+        items:
+          $ref: "#/schemas/HistoryPoint"
+      agents:
+        type: object
+        additionalProperties:
+          $ref: "./agents.yaml#/schemas/AgentState"
+      recommendations:
+        type: array
+        items:
+          $ref: "./recommendations.yaml#/schemas/NetworkRecommendation"
+      mesh_tree:
+        type: object
+        nullable: true
+        allOf:
+          - $ref: "#/schemas/NetworkNode"
+      current_wan_latency:
+        type: number
+        format: double
+      current_wan_jitter:
+        type: number
+        format: double
+      wan_download_mbps:
+        type: number
+        format: double
+      wan_upload_mbps:
+        type: number
+        format: double
+      wan_speed_last_checked_at:
+        type: string
+      wan_speed_last_measurement_at:
+        type: string
+      wan_last_checked_at:
+        type: string
+      wan_last_measurement_at:
+        type: string
+      wan_probe_attempts:
+        type: integer
+      wan_probe_successes:
+        type: integer
+      last_mesh_update:
+        type: string
+
+  CallerInformation:
+    type: object
+    required: [ip]
+    properties:
+      ip:
+        type: string
+        format: ipv4
+      device:
+        type: object
+        nullable: true
+        allOf:
+          - $ref: "#/schemas/DeviceState"
+      agent:
+        type: object
+        nullable: true
+        allOf:
+          - $ref: "./agents.yaml#/schemas/AgentState"
+      mesh_path:
+        type: array
+        nullable: true
+        items:
+          $ref: "#/schemas/NetworkNode"

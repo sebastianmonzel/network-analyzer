@@ -1,0 +1,76 @@
+parameters:
+  XmlQuery:
+    name: xml
+    in: query
+    required: false
+    description: Add `xml` to the query to request XML instead of JSON.
+    schema:
+      type: string
+      nullable: true
+
+schemas:
+  Webfile:
+    type: object
+    required: [classname, webfile]
+    properties:
+      classname:
+        type: string
+        example: "networkanalyzer\\DeviceState"
+      webfile:
+        type: object
+        additionalProperties: true
+
+  WebfileStream:
+    type: object
+    xml:
+      name: webfilestream
+    properties:
+      webfiles:
+        type: array
+        xml:
+          name: webfiles
+        items:
+          type: object
+          xml:
+            name: object
+
+  WebfilesMethod:
+    type: object
+    required: [method]
+    properties:
+      method:
+        type: string
+        enum: [tryConnect, isReadOnly, retrieveWebfiles]
+
+  WebfilesTemplateSearch:
+    type: object
+    required: [method, template]
+    properties:
+      method:
+        type: string
+        enum: [searchByTemplate]
+      template:
+        type: string
+        description: JSON or XML webfile template.
+
+  WebfilesLatest:
+    type: object
+    required: [method]
+    properties:
+      method:
+        type: string
+        enum: [getLatestWebfiles]
+      count:
+        type: integer
+        minimum: 0
+        default: 5
+
+  WebfilesNext:
+    type: object
+    required: [method, timestamp]
+    properties:
+      method:
+        type: string
+        enum: [getNextWebfileForTimestamp]
+      timestamp:
+        type: string

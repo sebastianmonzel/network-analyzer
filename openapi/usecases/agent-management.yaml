@@ -1,0 +1,49 @@
+api~1agent-version:
+  get:
+    tags: [Agent Management]
+    summary: Get the current agent version
+    operationId: getAgentVersion
+    responses:
+      "200":
+        description: Current agent version.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version]
+              properties:
+                version:
+                  type: string
+                  example: "1.0"
+
+api~1agent-binary:
+  get:
+    tags: [Agent Management]
+    summary: Download the agent binary
+    operationId: downloadAgentBinary
+    responses:
+      "200":
+        description: Agent executable.
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      "404":
+        description: Update binary not found.
+
+data:
+  get:
+    tags: [Agent Management]
+    summary: Get data from a network analyzer agent
+    operationId: getAgentData
+    servers:
+      - url: http://localhost:8081
+        description: Network Analyzer Agent
+    responses:
+      "200":
+        description: Current agent measurements.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/agents.yaml#/schemas/AgentPayload"

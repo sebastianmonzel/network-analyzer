@@ -1,0 +1,18 @@
+api~1recommendations:
+  get:
+    tags: [Recommendations]
+    summary: Get network recommendations
+    operationId: getNetworkRecommendations
+    responses:
+      "200":
+        description: Generated network recommendations.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [recommendations]
+              properties:
+                recommendations:
+                  type: array
+                  items:
+                    $ref: "../components/recommendations.yaml#/schemas/NetworkRecommendation"

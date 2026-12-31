@@ -1,0 +1,20 @@
+api~1is-main-server:
+  get:
+    tags: [Server Discovery]
+    summary: Identify the analyzer server
+    operationId: isMainServer
+    responses:
+      "200":
+        description: Main-server identification.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [server, status]
+              properties:
+                server:
+                  type: string
+                  example: network-analyzer-master
+                status:
+                  type: string
+                  example: active

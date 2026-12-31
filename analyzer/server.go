@@ -17,13 +17,14 @@ const currentAgentVersion = "1.0"
 const agentBinaryFile = "agent_update" // Unter Windows: "agent_update.exe"
 
 func StartWebServer() {
+	mux := http.NewServeMux()
 	staticFiles := http.FileServer(http.FS(staticassets.Files))
-	http.Handle("/static/", http.StripPrefix("/static/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	mux.Handle("/static/", http.StripPrefix("/static/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-cache")
 		staticFiles.ServeHTTP(w, r)
 	})))
 
-	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/" {
 			http.NotFound(w, r)
 			return
@@ -33,7 +34,7 @@ func StartWebServer() {
 		http.ServeFileFS(w, r, staticassets.Files, "index.html")
 	})
 
-	http.HandleFunc("/api/data", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/api/data", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		stats.Lock()
 		stats.Recommendations = generateNetworkRecommendations(stats)
@@ -44,7 +45,7 @@ func StartWebServer() {
 		json.NewEncoder(w).Encode(stats)
 	})
 
-	http.HandleFunc("/api/recommendations", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/api/recommendations", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		stats.RLock()
 		recommendations := generateNetworkRecommendations(stats)
@@ -52,7 +53,7 @@ func StartWebServer() {
 		json.NewEncoder(w).Encode(map[string]interface{}{"recommendations": recommendations})
 	})
 
-	http.HandleFunc("/api/caller", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/api/caller", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
 			http.Error(w, "Methode nicht erlaubt", http.StatusMethodNotAllowed)
 			return
@@ -95,7 +96,7 @@ func StartWebServer() {
 		}
 	})
 
-	http.HandleFunc("/api/mesh", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/api/mesh", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		stats.RLock()
 		meshTree := stats.MeshTree
@@ -107,17 +108,17 @@ func StartWebServer() {
 		json.NewEncoder(w).Encode(map[string]interface{}{"mesh_tree": meshTree})
 	})
 
-	http.HandleFunc("/api/is-main-server", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/api/is-main-server", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Write([]byte(`{"server": "network-analyzer-master", "status": "active"}`))
 	})
 
-	http.HandleFunc("/api/agent-version", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/api/agent-version", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]string{"version": currentAgentVersion})
 	})
 
-	http.HandleFunc("/api/agent-binary", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/api/agent-binary", func(w http.ResponseWriter, r *http.Request) {
 		if _, err := os.Stat(agentBinaryFile); os.IsNotExist(err) {
 			http.Error(w, "Update-Datei nicht gefunden", http.StatusNotFound)
 			return
@@ -125,10 +126,12 @@ func StartWebServer() {
 		http.ServeFile(w, r, agentBinaryFile)
 	})
 
+	registerWebfilesModule(mux)
+
 	fmt.Println("\n=======================================================")
 	fmt.Println("🚀 WEBDASHBOARD GESTARTET: http://localhost:8080")
 	fmt.Print("=======================================================\n\n")
-	log.Fatal(http.ListenAndServe(":8080", nil))
+	log.Fatal(http.ListenAndServe(":8080", mux))
 }
 
 func callerIP(remoteAddr string) (string, error) {

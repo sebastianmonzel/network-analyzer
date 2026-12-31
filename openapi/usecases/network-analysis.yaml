@@ -1,0 +1,29 @@
+api~1data:
+  get:
+    tags: [Network Analysis]
+    summary: Get all network statistics
+    operationId: getNetworkData
+    responses:
+      "200":
+        description: Current network state.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/network.yaml#/schemas/NetworkStats"
+
+api~1caller:
+  get:
+    tags: [Network Analysis]
+    summary: Get information about the caller
+    operationId: getCallerInformation
+    responses:
+      "200":
+        description: Caller IP and matching network data.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/network.yaml#/schemas/CallerInformation"
+      "400":
+        description: Caller IP could not be determined.
+      "405":
+        description: Method not allowed.

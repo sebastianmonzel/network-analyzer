@@ -1,0 +1,19 @@
+api~1mesh:
+  get:
+    tags: [Mesh]
+    summary: Get the mesh topology
+    operationId: getMeshTopology
+    responses:
+      "200":
+        description: Mesh topology tree.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mesh_tree]
+              properties:
+                mesh_tree:
+                  type: object
+                  nullable: true
+                  allOf:
+                    - $ref: "../components/network.yaml#/schemas/NetworkNode"

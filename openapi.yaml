@@ -1,0 +1,57 @@
+openapi: 3.0.3
+info:
+  title: Network Analyzer API
+  description: HTTP APIs of the Network Analyzer and its distributed agents.
+  version: 1.0.0
+  license:
+    name: GPL-2.0
+    url: https://github.com/sebastianmonzel/network-analyzer/blob/main/LICENSE.md
+
+security: []
+
+servers:
+  - url: http://localhost:8080
+    description: Network Analyzer
+  - url: http://localhost:8081
+    description: Network Analyzer Agent
+
+tags:
+  - name: Network Analysis
+    description: Inspect devices, history, WAN quality and caller context.
+  - name: Mesh
+    description: Inspect the FRITZ!Box mesh topology.
+  - name: Recommendations
+    description: Review generated network health recommendations.
+  - name: Agent Management
+    description: Retrieve agent measurements and distribute agent updates.
+  - name: Server Discovery
+    description: Identify the analyzer and discover update metadata.
+  - name: Webfiles
+    description: Interoperate through the webfiles remote-datastore protocol.
+
+paths:
+  /api/data:
+    $ref: "./openapi/usecases/network-analysis.yaml#/api~1data"
+  /api/caller:
+    $ref: "./openapi/usecases/network-analysis.yaml#/api~1caller"
+
+  /api/mesh:
+    $ref: "./openapi/usecases/mesh.yaml#/api~1mesh"
+
+  /api/recommendations:
+    $ref: "./openapi/usecases/recommendations.yaml#/api~1recommendations"
+
+  /api/agent-version:
+    $ref: "./openapi/usecases/agent-management.yaml#/api~1agent-version"
+  /api/agent-binary:
+    $ref: "./openapi/usecases/agent-management.yaml#/api~1agent-binary"
+  /data:
+    $ref: "./openapi/usecases/agent-management.yaml#/data"
+
+  /api/is-main-server:
+    $ref: "./openapi/usecases/server-discovery.yaml#/api~1is-main-server"
+
+  /datastore:
+    $ref: "./openapi/usecases/webfiles.yaml#/datastore"
+  /api/webfiles:
+    $ref: "./openapi/usecases/webfiles.yaml#/api~1webfiles"

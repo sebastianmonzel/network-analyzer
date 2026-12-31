@@ -1,0 +1,106 @@
+datastore:
+  get:
+    tags: [Webfiles]
+    summary: Retrieve all webfiles
+    operationId: retrieveDatastoreWebfiles
+    parameters:
+      - $ref: "../components/webfiles.yaml#/parameters/XmlQuery"
+    responses:
+      "200":
+        description: Webfile stream in JSON or XML format.
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: "../components/webfiles.yaml#/schemas/Webfile"
+          application/xml:
+            schema:
+              $ref: "../components/webfiles.yaml#/schemas/WebfileStream"
+  post:
+    tags: [Webfiles]
+    summary: Execute a webfiles remote-datastore operation
+    operationId: executeDatastoreOperation
+    parameters:
+      - $ref: "../components/webfiles.yaml#/parameters/XmlQuery"
+    requestBody:
+      required: true
+      content:
+        application/x-www-form-urlencoded:
+          schema:
+            oneOf:
+              - $ref: "../components/webfiles.yaml#/schemas/WebfilesMethod"
+              - $ref: "../components/webfiles.yaml#/schemas/WebfilesTemplateSearch"
+              - $ref: "../components/webfiles.yaml#/schemas/WebfilesLatest"
+              - $ref: "../components/webfiles.yaml#/schemas/WebfilesNext"
+    responses:
+      "200":
+        description: Operation result. JSON is the default; XML is returned with `xml=`.
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: "../components/webfiles.yaml#/schemas/Webfile"
+          application/xml:
+            schema:
+              $ref: "../components/webfiles.yaml#/schemas/WebfileStream"
+          text/plain:
+            schema:
+              type: string
+              enum: ["true", "false"]
+      "400":
+        description: Invalid or unknown operation.
+      "405":
+        description: The datastore is read-only or the HTTP method is not allowed.
+
+api~1webfiles:
+  get:
+    tags: [Webfiles]
+    summary: Webfiles alias for retrieving all webfiles
+    operationId: retrieveWebfilesAlias
+    parameters:
+      - $ref: "../components/webfiles.yaml#/parameters/XmlQuery"
+    responses:
+      "200":
+        description: Webfile stream.
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: "../components/webfiles.yaml#/schemas/Webfile"
+          application/xml:
+            schema:
+              $ref: "../components/webfiles.yaml#/schemas/WebfileStream"
+  post:
+    tags: [Webfiles]
+    summary: Webfiles alias for datastore operations
+    operationId: executeWebfilesAlias
+    parameters:
+      - $ref: "../components/webfiles.yaml#/parameters/XmlQuery"
+    requestBody:
+      required: false
+      content:
+        application/x-www-form-urlencoded:
+          schema:
+            oneOf:
+              - $ref: "../components/webfiles.yaml#/schemas/WebfilesMethod"
+              - $ref: "../components/webfiles.yaml#/schemas/WebfilesTemplateSearch"
+              - $ref: "../components/webfiles.yaml#/schemas/WebfilesLatest"
+              - $ref: "../components/webfiles.yaml#/schemas/WebfilesNext"
+    responses:
+      "200":
+        description: Operation result.
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: "../components/webfiles.yaml#/schemas/Webfile"
+          application/xml:
+            schema:
+              $ref: "../components/webfiles.yaml#/schemas/WebfileStream"
+          text/plain:
+            schema:
+              type: string

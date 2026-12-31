@@ -1,6 +1,13 @@
 package analyzer
 
-import "testing"
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"testing"
+)
 
 func TestCallerIP(t *testing.T) {
 	tests := []struct {
@@ -96,4 +103,83 @@ func TestFindMeshPath(t *testing.T) {
 	if got := findMeshPath(nil, "192.0.2.20"); got != nil {
 		t.Errorf("findMeshPath() for nil tree = %v, want nil", got)
 	}
+}
+
+func TestWebfilesModuleOperations(t *testing.T) {
+	stats.Lock()
+	oldDevices := stats.Devices
+	oldHistory := stats.History
+	oldAgents := stats.Agents
+	stats.Devices = []DeviceState{{IP: "192.0.2.10", Hostname: "Test-PC", Status: "online"}}
+	stats.History = []HistoryPoint{{Time: "10:00:00", Active: 1}, {Time: "10:05:00", Active: 2}}
+	stats.Agents = map[string]AgentState{}
+	stats.Unlock()
+	defer func() {
+		stats.Lock()
+		stats.Devices = oldDevices
+		stats.History = oldHistory
+		stats.Agents = oldAgents
+		stats.Unlock()
+	}()
+
+	mux := http.NewServeMux()
+	registerWebfilesModule(mux)
+
+	t.Run("try connect", func(t *testing.T) {
+		request := httptest.NewRequest(http.MethodPost, "/datastore/?json", strings.NewReader(url.Values{"method": {"tryConnect"}}.Encode()))
+		request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		response := httptest.NewRecorder()
+		mux.ServeHTTP(response, request)
+		if response.Code != http.StatusOK || response.Body.String() != "true" {
+			t.Fatalf("tryConnect response = %d %q", response.Code, response.Body.String())
+		}
+	})
+
+	t.Run("retrieve json", func(t *testing.T) {
+		request := httptest.NewRequest(http.MethodPost, "/datastore/?json", nil)
+		response := httptest.NewRecorder()
+		mux.ServeHTTP(response, request)
+		if response.Code != http.StatusOK {
+			t.Fatalf("retrieve status = %d", response.Code)
+		}
+		var webfiles []webfile
+		if err := json.Unmarshal(response.Body.Bytes(), &webfiles); err != nil {
+			t.Fatalf("retrieve JSON: %v", err)
+		}
+		if len(webfiles) < 3 {
+			t.Fatalf("retrieve returned %d webfiles, want at least 3", len(webfiles))
+		}
+	})
+
+	t.Run("search template", func(t *testing.T) {
+		form := url.Values{
+			"method":   {"searchByTemplate"},
+			"template": {`{"classname":"networkanalyzer\\DeviceState","webfile":{"hostname":"Test-PC"}}`},
+		}
+		request := httptest.NewRequest(http.MethodPost, "/datastore/?json", strings.NewReader(form.Encode()))
+		request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		response := httptest.NewRecorder()
+		mux.ServeHTTP(response, request)
+
+		var webfiles []webfile
+		if err := json.Unmarshal(response.Body.Bytes(), &webfiles); err != nil {
+			t.Fatalf("search JSON: %v", err)
+		}
+		if len(webfiles) != 1 || webfiles[0].Webfile["ip"] != "192.0.2.10" {
+			t.Fatalf("search result = %#v", webfiles)
+		}
+	})
+
+	t.Run("xml retrieve", func(t *testing.T) {
+		request := httptest.NewRequest(http.MethodGet, "/api/webfiles/?xml", nil)
+		response := httptest.NewRecorder()
+		mux.ServeHTTP(response, request)
+		if response.Code != http.StatusOK {
+			t.Fatalf("XML retrieve status = %d", response.Code)
+		}
+		if !strings.Contains(response.Header().Get("Content-Type"), "application/xml") ||
+			!strings.Contains(response.Body.String(), "<webfilestream>") {
+			t.Fatalf("unexpected XML response: %s", response.Body.String())
+		}
+	})
 }
