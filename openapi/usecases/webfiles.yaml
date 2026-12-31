@@ -54,7 +54,7 @@ datastore:
       "405":
         description: The datastore is read-only or the HTTP method is not allowed.
 
-api~1webfiles:
+api/webfiles:
   get:
     tags: [Webfiles]
     summary: Webfiles alias for retrieving all webfiles

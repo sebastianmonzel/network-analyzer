@@ -1,4 +1,4 @@
-api~1recommendations:
+api/recommendations:
   get:
     tags: [Recommendations]
     summary: Get network recommendations

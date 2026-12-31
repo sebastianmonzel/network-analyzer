@@ -1,4 +1,4 @@
-api~1data:
+api/data:
   get:
     tags: [Network Analysis]
     summary: Get all network statistics
@@ -11,7 +11,7 @@ api~1data:
             schema:
               $ref: "../components/network.yaml#/schemas/NetworkStats"
 
-api~1caller:
+api/caller:
   get:
     tags: [Network Analysis]
     summary: Get information about the caller

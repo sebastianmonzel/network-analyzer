@@ -1,4 +1,4 @@
-api~1is-main-server:
+api/is-main-server:
   get:
     tags: [Server Discovery]
     summary: Identify the analyzer server

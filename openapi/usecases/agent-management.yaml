@@ -1,4 +1,4 @@
-api~1agent-version:
+api/agent-version:
   get:
     tags: [Agent Management]
     summary: Get the current agent version
@@ -16,7 +16,7 @@ api~1agent-version:
                   type: string
                   example: "1.0"
 
-api~1agent-binary:
+api/agent-binary:
   get:
     tags: [Agent Management]
     summary: Download the agent binary

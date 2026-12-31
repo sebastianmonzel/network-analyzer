@@ -1,4 +1,4 @@
-api~1mesh:
+api/mesh:
   get:
     tags: [Mesh]
     summary: Get the mesh topology
